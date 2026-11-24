@@ -1,0 +1,32 @@
+
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --background: #090A12;
+  --foreground: #ffffff;
+  --diamond-gold: #F5C451;
+  --diamond-purple: #A78BFA;
+  --diamond-blue: #38BDF8;
+  --diamond-green: #34D399;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-mono: monospace;
+}
+
+html {
+  min-height: 100%;
+  background: #090A12;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background: #090A12;
+  color: #ffffff;
+  font-family: Arial, Helvetica, sans-serif;
+}

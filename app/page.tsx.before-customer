@@ -1,0 +1,425 @@
+
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+const sections = [
+  {
+    icon: "🎮",
+    title: "إدارة الأجهزة",
+    desc: "إدارة أجهزة البلايستيشن وجلسات اللعب",
+    color: "#19B5FE",
+    bg: "linear-gradient(135deg,#102D42,#152038)",
+    href: "/admin",
+  },
+  {
+    icon: "🏆",
+    title: "البطولات",
+    desc: "إنشاء البطولات ومتابعة النتائج",
+    color: "#FFD166",
+    bg: "linear-gradient(135deg,#443416,#292033)",
+  },
+  {
+    icon: "🎯",
+    title: "PUBG Mobile",
+    desc: "تسجيل اللاعبين وإدارة المنافسات",
+    color: "#C084FC",
+    bg: "linear-gradient(135deg,#321A50,#211B3D)",
+  },
+  {
+    icon: "📅",
+    title: "الحجوزات",
+    desc: "حجوزات الأجهزة والمواعيد",
+    color: "#60A5FA",
+    bg: "linear-gradient(135deg,#172E54,#172238)",
+    href: "/admin/bookings",
+  },
+  {
+    icon: "👥",
+    title: "اللاعبون",
+    desc: "ملفات اللاعبين والترتيب والنقاط",
+    color: "#34D399",
+    bg: "linear-gradient(135deg,#123D35,#172C31)",
+  },
+  {
+    icon: "💰",
+    title: "الكاشير",
+    desc: "المبيعات والجلسات والصندوق",
+    color: "#FBBF24",
+    bg: "linear-gradient(135deg,#493314,#30251A)",
+    href: "/admin/pos",
+  },
+  {
+    icon: "⭐",
+    title: "نظام الولاء",
+    desc: "النقاط والمكافآت للزبائن",
+    color: "#FB7185",
+    bg: "linear-gradient(135deg,#451D38,#302039)",
+  },
+  {
+    icon: "📊",
+    title: "التقارير",
+    desc: "الإيرادات والمصروفات والإحصائيات",
+    color: "#A78BFA",
+    bg: "linear-gradient(135deg,#30204F,#201C39)",
+    href: "/admin/sales",
+  },
+];
+
+export default function Home() {
+  const router = useRouter();
+  const [active, setActive] = useState("الرئيسية");
+
+  const openSection = (section: (typeof sections)[number]) => {
+    if (section.href) {
+      router.push(section.href);
+      return;
+    }
+
+    setActive(section.title);
+  };
+
+  const stats = [
+    { label: "عدد اللاعبين", value: "0", icon: "👥", color: "#38BDF8" },
+    { label: "الأجهزة النشطة", value: "0", icon: "🎮", color: "#34D399" },
+    { label: "حجوزات اليوم", value: "0", icon: "📅", color: "#A78BFA" },
+    { label: "إيرادات اليوم", value: "0", icon: "💰", color: "#FBBF24" },
+  ];
+
+  return (
+    <main
+      dir="rtl"
+      style={{
+        minHeight: "100vh",
+        background:
+          "radial-gradient(ellipse at top right,#252044 0%,#10121E 38%,#090B12 100%)",
+        color: "#FFFFFF",
+        fontFamily: "Arial, sans-serif",
+        paddingBottom: "40px",
+      }}
+    >
+      <header
+        style={{
+          background: "rgba(15,17,30,0.96)",
+          borderBottom: "1px solid #544329",
+          padding: "20px 5%",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: "15px",
+        }}
+      >
+        <div>
+          <h1
+            style={{
+              margin: 0,
+              fontSize: "32px",
+              fontWeight: 1000,
+              letterSpacing: "3px",
+              background: "linear-gradient(90deg,#FFF0A8,#F5B82E,#FF8C42)",
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+            }}
+          >
+            DIAMOND
+          </h1>
+
+          <p
+            style={{
+              color: "#A78BFA",
+              margin: "5px 0 0",
+              letterSpacing: "5px",
+              fontSize: "12px",
+              fontWeight: "bold",
+            }}
+          >
+            GAMING HUB
+          </p>
+        </div>
+
+        <div
+          style={{
+            padding: "10px 18px",
+            borderRadius: "30px",
+            background: "#12352C",
+            color: "#4ADE80",
+            border: "1px solid #287C59",
+            fontSize: "13px",
+            fontWeight: "bold",
+          }}
+        >
+          ● النظام جاهز
+        </div>
+      </header>
+
+      <div
+        style={{
+          maxWidth: "1250px",
+          margin: "auto",
+          padding: "30px 20px",
+        }}
+      >
+        <section
+          style={{
+            position: "relative",
+            overflow: "hidden",
+            borderRadius: "25px",
+            padding: "45px 35px",
+            background: "linear-gradient(110deg,#39244F,#20223F,#132A40)",
+            border: "1px solid #8061B5",
+            boxShadow: "0 15px 50px rgba(112,65,190,0.16)",
+          }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              left: "20px",
+              top: "5px",
+              fontSize: "130px",
+              opacity: 0.15,
+            }}
+          >
+            💎
+          </div>
+
+          <div style={{ position: "relative", zIndex: 1 }}>
+            <p
+              style={{
+                color: "#67E8F9",
+                fontSize: "13px",
+                fontWeight: "bold",
+                letterSpacing: "3px",
+              }}
+            >
+              WELCOME TO DIAMOND
+            </p>
+
+            <h2
+              style={{
+                fontSize: "clamp(30px,5vw,52px)",
+                fontWeight: 900,
+                lineHeight: 1.5,
+                margin: "15px 0",
+              }}
+            >
+              عالم الألعاب،
+              <br />
+              <span
+                style={{
+                  background: "linear-gradient(90deg,#FFE08A,#F9A8D4,#A78BFA)",
+                  WebkitBackgroundClip: "text",
+                  WebkitTextFillColor: "transparent",
+                }}
+              >
+                بإدارة أذكى.
+              </span>
+            </h2>
+
+            <p
+              style={{
+                color: "#D0D3E8",
+                fontSize: "15px",
+                lineHeight: 2,
+                maxWidth: "550px",
+              }}
+            >
+              منصتك المتكاملة لإدارة الصالة والبطولات والحجوزات واللاعبين والكاشير.
+            </p>
+
+            <button
+              onClick={() => router.push("/admin")}
+              style={{
+                marginTop: "15px",
+                padding: "14px 25px",
+                border: "none",
+                borderRadius: "12px",
+                background: "linear-gradient(90deg,#FFE08A,#F5B82E)",
+                color: "#241A2C",
+                fontWeight: 900,
+                fontSize: "15px",
+                cursor: "pointer",
+              }}
+            >
+              افتح لوحة الإدارة ←
+            </button>
+          </div>
+        </section>
+
+        <section
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))",
+            gap: "16px",
+            marginTop: "30px",
+          }}
+        >
+          {stats.map((stat) => (
+            <div
+              key={stat.label}
+              style={{
+                padding: "23px",
+                borderRadius: "18px",
+                background: "linear-gradient(145deg,#20243A,#141725)",
+                border: `1px solid ${stat.color}55`,
+                boxShadow: `0 5px 25px ${stat.color}12`,
+              }}
+            >
+              <div style={{ fontSize: "30px" }}>{stat.icon}</div>
+
+              <p style={{ color: "#B8BED1", fontSize: "14px" }}>
+                {stat.label}
+              </p>
+
+              <h2
+                style={{
+                  color: stat.color,
+                  fontSize: "32px",
+                  margin: "8px 0 0",
+                  fontWeight: 900,
+                }}
+              >
+                {stat.value}
+              </h2>
+            </div>
+          ))}
+        </section>
+
+        <section style={{ marginTop: "45px" }}>
+          <h2 style={{ fontSize: "26px", fontWeight: 900 }}>
+            أقسام <span style={{ color: "#C4A1FF" }}>النظام</span>
+          </h2>
+
+          <p style={{ color: "#A6AFC5", marginBottom: "22px" }}>
+            جميع أدوات إدارة DIAMOND في مكان واحد
+          </p>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit,minmax(230px,1fr))",
+              gap: "18px",
+            }}
+          >
+            {sections.map((section) => (
+              <button
+                key={section.title}
+                onClick={() => openSection(section)}
+                style={{
+                  textAlign: "right",
+                  padding: "25px",
+                  borderRadius: "20px",
+                  background: section.bg,
+                  border: `1px solid ${section.color}75`,
+                  color: "#FFFFFF",
+                  cursor: "pointer",
+                  boxShadow:
+                    active === section.title
+                      ? `0 0 25px ${section.color}35`
+                      : "0 8px 20px rgba(0,0,0,0.15)",
+                  outline:
+                    active === section.title
+                      ? `2px solid ${section.color}`
+                      : "none",
+                  transition: "0.2s",
+                }}
+              >
+                <div style={{ fontSize: "38px", marginBottom: "18px" }}>
+                  {section.icon}
+                </div>
+
+                <h3
+                  style={{
+                    color: section.color,
+                    fontSize: "19px",
+                    fontWeight: 900,
+                    margin: "0 0 12px",
+                  }}
+                >
+                  {section.title}
+                </h3>
+
+                <p
+                  style={{
+                    color: "#D1D5E5",
+                    fontSize: "13px",
+                    lineHeight: 1.8,
+                    margin: 0,
+                  }}
+                >
+                  {section.desc}
+                </p>
+
+                <div
+                  style={{
+                    color: section.color,
+                    fontSize: "13px",
+                    fontWeight: "bold",
+                    marginTop: "22px",
+                  }}
+                >
+                  {section.href ? "فتح القسم ←" : "قيد التجهيز"}
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section
+          style={{
+            marginTop: "35px",
+            padding: "25px",
+            borderRadius: "20px",
+            background: "linear-gradient(120deg,#252044,#17273A)",
+            border: "1px solid #65539A",
+          }}
+        >
+          <p style={{ color: "#A6AFC5", fontSize: "13px" }}>
+            القسم المحدد حالياً
+          </p>
+
+          <h2
+            style={{
+              color: "#FFD166",
+              fontSize: "27px",
+              margin: "10px 0",
+            }}
+          >
+            {active}
+          </h2>
+
+          <p
+            style={{
+              color: "#C8CEE0",
+              fontSize: "14px",
+              lineHeight: 1.8,
+            }}
+          >
+            {active === "الرئيسية"
+              ? "اختر أحد الأقسام المتاحة للانتقال إليه. الأقسام غير المفعّلة قيد التطوير."
+              : `قسم ${active} قيد التجهيز وسيتم تفعيل وظائفه لاحقاً.`}
+          </p>
+        </section>
+
+        <footer
+          style={{
+            textAlign: "center",
+            marginTop: "45px",
+            padding: "25px 10px",
+            borderTop: "1px solid #34334B",
+            color: "#A78BFA",
+            fontSize: "12px",
+            letterSpacing: "2px",
+          }}
+        >
+          © 2026 DIAMOND GAMING HUB
+
+          <p style={{ color: "#747C93", letterSpacing: "1px" }}>
+            PLAY • COMPETE • WIN
+          </p>
+        </footer>
+      </div>
+    </main>
+  );
+}
