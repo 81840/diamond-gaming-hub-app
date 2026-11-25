@@ -1,8 +1,18 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import {
+  type TouchEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { supabase } from "@/lib/supabase";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 
 type Product = {
   id: string;
@@ -27,6 +37,37 @@ export default function POSPage() {
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [message, setMessage] = useState("");
+  const [isMobileCartExpanded, setIsMobileCartExpanded] = useState(true);
+  const cartTouchStartY = useRef<number | null>(null);
+  const suppressCartHandleClick = useRef(false);
+
+  function handleCartHandleClick() {
+    if (suppressCartHandleClick.current) {
+      suppressCartHandleClick.current = false;
+      return;
+    }
+
+    setIsMobileCartExpanded((expanded) => !expanded);
+  }
+
+  function handleCartTouchStart(event: TouchEvent<HTMLButtonElement>) {
+    cartTouchStartY.current = event.touches[0]?.clientY ?? null;
+    suppressCartHandleClick.current = false;
+  }
+
+  function handleCartTouchEnd(event: TouchEvent<HTMLButtonElement>) {
+    const startY = cartTouchStartY.current;
+    const touch = event.changedTouches[0];
+    cartTouchStartY.current = null;
+
+    if (startY === null || !touch) return;
+
+    const distance = touch.clientY - startY;
+    if (Math.abs(distance) < 40) return;
+
+    suppressCartHandleClick.current = true;
+    setIsMobileCartExpanded(distance < 0);
+  }
 
   async function loadProducts() {
     setLoading(true);
@@ -194,262 +235,268 @@ export default function POSPage() {
   return (
     <main
       dir="rtl"
-      style={{
-        padding: 20,
-        maxWidth: 1200,
-        margin: "auto",
-        color: "#fff",
-        background: "#0f172a",
-        minHeight: "100vh",
-      }}
+      className="admin-shell min-h-screen px-4 pb-[50vh] pt-6 text-foreground sm:px-7 lg:px-10 lg:pb-10 lg:pt-10"
     >
-      <h1>الكاشير الذكي - DIAMOND</h1>
-      <p>نظام بيع المنتجات وإدارة الفواتير</p>
+      <div className="mx-auto max-w-7xl">
+        <header className="mb-7 border-b border-diamond-gold/20 pb-6">
+          <p className="admin-gradient-text mb-2 text-xs font-bold tracking-[0.18em]">
+            DIAMOND GAMING HUB
+          </p>
+          <h1 className="admin-gradient-text text-3xl font-bold sm:text-4xl">
+            الكاشير الذكي
+          </h1>
+          <p className="mt-3 leading-7 text-text-muted">
+            نظام بيع المنتجات وإدارة الفواتير
+          </p>
+        </header>
 
-      <hr />
+        {message && (
+          <p className="mb-5 rounded-xl border border-diamond-gold/30 bg-diamond-gold/10 px-4 py-3 font-semibold text-diamond-gold">
+            {message}
+          </p>
+        )}
 
-      <h2>المنتجات</h2>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <section className="min-w-0">
+            <div className="mb-4 flex items-end justify-between gap-3">
+              <h2 className="admin-gradient-text text-2xl font-bold">
+                المنتجات
+              </h2>
+              <Badge variant="neutral">{filteredProducts.length} منتج</Badge>
+            </div>
 
-      <input
-        placeholder="ابحث عن منتج..."
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        style={{
-          padding: 12,
-          width: "100%",
-          marginBottom: 12,
-          color: "#111",
-        }}
-      />
+            <Input
+              aria-label="البحث عن منتج"
+              placeholder="ابحث عن منتج..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="mb-4"
+            />
 
-      <div
-        style={{
-          display: "flex",
-          gap: 8,
-          flexWrap: "wrap",
-          marginBottom: 16,
-        }}
-      >
-        {categories.map((item) => (
-          <button
-            key={item}
-            onClick={() => setCategory(item)}
-            style={{
-              padding: "9px 14px",
-              border: "1px solid #999",
-              borderRadius: 8,
-              background: category === item ? "#facc15" : "white",
-              color: "#111",
-              cursor: "pointer",
-            }}
-          >
-            {item}
-          </button>
-        ))}
-      </div>
+            <div className="mb-5 flex gap-2 overflow-x-auto pb-2">
+              {categories.map((item) => (
+                <Button
+                  key={item}
+                  type="button"
+                  variant={category === item ? "primary" : "secondary"}
+                  onClick={() => setCategory(item)}
+                  className="min-h-11 shrink-0 px-4 py-2"
+                >
+                  {item}
+                </Button>
+              ))}
+            </div>
 
-      {loading ? (
-        <p>جاري تحميل المنتجات...</p>
-      ) : filteredProducts.length === 0 ? (
-        <p>
-          لا توجد منتجات حالياً. ستظهر المنتجات بعد إضافتها للمخزون.
-        </p>
-      ) : (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill,minmax(190px,1fr))",
-            gap: 12,
-          }}
-        >
-          {filteredProducts.map((product) => (
+            {loading ? (
+              <Card className="text-center text-text-muted">
+                جاري تحميل المنتجات...
+              </Card>
+            ) : filteredProducts.length === 0 ? (
+              <Card className="text-center text-text-muted">
+                لا توجد منتجات حالياً. ستظهر المنتجات بعد إضافتها للمخزون.
+              </Card>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+                {filteredProducts.map((product) => (
+                  <Card key={product.id} className="p-0">
+                    <button
+                      type="button"
+                      onClick={() => addToCart(product)}
+                      disabled={product.stock_quantity <= 0}
+                      className="flex min-h-40 w-full flex-col items-start gap-2 p-4 text-start disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <strong className="text-base text-foreground">
+                        {product.name}
+                      </strong>
+                      <span className="text-sm text-text-muted">
+                        {product.category || "أخرى"}
+                      </span>
+                      <span className="mt-auto text-lg font-bold text-diamond-gold">
+                        {Number(product.selling_price).toLocaleString("en-US")} ل.س
+                      </span>
+                      <Badge
+                        variant={
+                          product.stock_quantity <= 5 ? "reserved" : "neutral"
+                        }
+                      >
+                        المخزون: {product.stock_quantity}
+                      </Badge>
+                    </button>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <aside className="admin-panel fixed inset-x-0 bottom-0 z-30 max-h-[72dvh] resize-y overflow-y-auto rounded-b-none border-b-0 bg-[#07070a] p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] lg:sticky lg:top-5 lg:max-h-[calc(100vh-2.5rem)] lg:rounded-[20px] lg:border-b lg:bg-transparent lg:pb-4 lg:resize-none">
             <button
-              key={product.id}
-              onClick={() => addToCart(product)}
-              disabled={product.stock_quantity <= 0}
-              style={{
-                padding: 16,
-                border: "1px solid #bbb",
-                borderRadius: 12,
-                textAlign: "right",
-                cursor: "pointer",
-                background: "white",
-                color: "#111",
-                opacity: product.stock_quantity <= 0 ? 0.5 : 1,
+              type="button"
+              aria-label={
+                isMobileCartExpanded
+                  ? "طي سلة المشتريات"
+                  : "فتح سلة المشتريات"
+              }
+              aria-expanded={isMobileCartExpanded}
+              aria-controls="pos-mobile-cart-content"
+              onClick={handleCartHandleClick}
+              onTouchStart={handleCartTouchStart}
+              onTouchEnd={handleCartTouchEnd}
+              onTouchCancel={() => {
+                cartTouchStartY.current = null;
               }}
+              className="mx-auto mb-2 flex min-h-11 w-full touch-none items-center justify-center rounded-xl lg:hidden"
             >
-              <strong>{product.name}</strong>
-              <p>{product.category || "أخرى"}</p>
-              <p>
-                {Number(product.selling_price).toLocaleString("en-US")} ل.س
-              </p>
-              <small>المخزون: {product.stock_quantity}</small>
+              <span
+                aria-hidden="true"
+                className="h-1 w-12 rounded-full bg-diamond-gold/60"
+              />
             </button>
-          ))}
-        </div>
-      )}
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="admin-gradient-text text-xl font-bold">
+                سلة المشتريات
+              </h2>
+              <Badge variant="gold">
+                {cart.reduce((count, item) => count + item.quantity, 0)}
+              </Badge>
+            </div>
 
-      <hr style={{ margin: "25px 0" }} />
-
-      <h2>سلة المشتريات</h2>
-
-      {cart.length === 0 ? (
-        <p>السلة فارغة</p>
-      ) : (
-        <div>
-          {cart.map((item) => (
             <div
-              key={item.product.id}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: 10,
-                padding: 12,
-                borderBottom: "1px solid #475569",
-                flexWrap: "wrap",
-              }}
+              id="pos-mobile-cart-content"
+              className={isMobileCartExpanded ? "block" : "hidden lg:block"}
             >
-              <div>
-                <strong>{item.product.name}</strong>
-                <p>
-                  {Number(item.product.selling_price).toLocaleString("en-US")} ل.س
+              {cart.length === 0 ? (
+                <p className="rounded-xl border border-diamond-gold/15 bg-white/5 p-4 text-sm text-text-muted">
+                  السلة فارغة
+                </p>
+              ) : (
+                <div className="mb-4 grid gap-2">
+                  {cart.map((item) => (
+                    <div
+                      key={item.product.id}
+                      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-diamond-gold/15 bg-white/5 p-3"
+                    >
+                      <div className="min-w-0">
+                        <strong className="block truncate text-foreground">
+                          {item.product.name}
+                        </strong>
+                        <p className="mt-1 text-sm text-text-muted">
+                          {Number(item.product.selling_price).toLocaleString(
+                            "en-US"
+                          )}{" "}
+                          ل.س
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => changeQuantity(item.product.id, -1)}
+                          aria-label={`تقليل كمية ${item.product.name}`}
+                          className="min-h-11 min-w-11 px-2 py-1"
+                        >
+                          -
+                        </Button>
+                        <strong className="min-w-5 text-center">
+                          {item.quantity}
+                        </strong>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => changeQuantity(item.product.id, 1)}
+                          aria-label={`زيادة كمية ${item.product.name}`}
+                          className="min-h-11 min-w-11 px-2 py-1"
+                        >
+                          +
+                        </Button>
+                      </div>
+                      <strong className="col-span-2 text-end text-diamond-gold">
+                        {(
+                          item.product.selling_price * item.quantity
+                        ).toLocaleString("en-US")}{" "}
+                        ل.س
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="border-t border-diamond-gold/20 pt-4">
+                <p className="text-sm text-text-muted">الإجمالي</p>
+                <p className="admin-gradient-text mt-1 text-2xl font-extrabold tabular-nums">
+                  {total.toLocaleString("en-US")} ليرة سورية
                 </p>
               </div>
 
-              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                <button onClick={() => changeQuantity(item.product.id, -1)}>
-                  -
-                </button>
+              <fieldset className="mt-4">
+                <legend className="mb-2 text-sm font-semibold text-text-muted">
+                  طريقة الدفع
+                </legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { value: "cash", label: "نقداً" },
+                    { value: "card", label: "بطاقة" },
+                    { value: "sham_cash", label: "شام كاش" },
+                    { value: "other", label: "أخرى" },
+                  ].map((method) => (
+                    <Button
+                      key={method.value}
+                      type="button"
+                      variant={
+                        paymentMethod === method.value ? "primary" : "secondary"
+                      }
+                      onClick={() => setPaymentMethod(method.value)}
+                      className="min-h-11 px-2"
+                    >
+                      {method.label}
+                    </Button>
+                  ))}
+                </div>
+              </fieldset>
 
-                <strong>{item.quantity}</strong>
+              {paymentMethod === "sham_cash" && (
+                <div className="mt-4 rounded-[18px] border border-status-available/40 bg-white/5 p-4 text-center">
+                  <h3 className="mb-2 font-bold text-status-available">
+                    الدفع عبر شام كاش
+                  </h3>
+                  <p className="mb-4 text-sm text-text-muted">
+                    خلي الزبون يمسح رمز QR التالي لإتمام عملية الدفع
+                  </p>
+                  <img
+                    src="/sham-cash/qr.jpg"
+                    alt="رمز الدفع عبر شام كاش"
+                    className="mx-auto h-auto w-full max-w-64 rounded-xl object-contain"
+                  />
+                  <div className="mt-4 rounded-xl bg-status-available/10 p-3 font-bold text-status-available">
+                    المبلغ المطلوب: {total.toLocaleString("en-US")} ل.س
+                  </div>
+                  <p className="mt-3 text-xs text-text-muted">
+                    تأكد من وصول المبلغ إلى حساب الصالة قبل تأكيد البيع.
+                  </p>
+                </div>
+              )}
 
-                <button onClick={() => changeQuantity(item.product.id, 1)}>
-                  +
-                </button>
-              </div>
+              <Button
+                type="button"
+                variant="primary"
+                onClick={completeSale}
+                disabled={processing || cart.length === 0}
+                className="mt-4 min-h-14 w-full text-base disabled:cursor-not-allowed"
+              >
+                {processing ? "جاري تسجيل الفاتورة..." : "إتمام البيع"}
+              </Button>
 
-              <strong>
-                {(
-                  item.product.selling_price * item.quantity
-                ).toLocaleString("en-US")}{" "}
-                ل.س
-              </strong>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={loadProducts}
+                className="mt-2 min-h-11 w-full"
+              >
+                تحديث المنتجات
+              </Button>
             </div>
-          ))}
+          </aside>
         </div>
-      )}
-
-      <h2>
-        الإجمالي: {total.toLocaleString("en-US")} ليرة سورية
-      </h2>
-
-      <label style={{ display: "block", marginTop: 15 }}>
-        طريقة الدفع
-      </label>
-
-      <select
-        value={paymentMethod}
-        onChange={(e) => setPaymentMethod(e.target.value)}
-        style={{
-          display: "block",
-          padding: 12,
-          margin: "10px 0",
-          width: "100%",
-          maxWidth: 350,
-          color: "#111",
-          borderRadius: 8,
-        }}
-      >
-        <option value="cash">نقداً</option>
-        <option value="card">بطاقة</option>
-        <option value="sham_cash">شام كاش</option>
-        <option value="other">أخرى</option>
-      </select>
-
-      {paymentMethod === "sham_cash" && (
-        <div
-          style={{
-            marginTop: 20,
-            marginBottom: 20,
-            padding: 20,
-            border: "2px solid #16a34a",
-            borderRadius: 16,
-            background: "#fff",
-            color: "#111",
-            maxWidth: 420,
-            textAlign: "center",
-          }}
-        >
-          <h2 style={{ color: "#15803d", marginBottom: 10 }}>
-            الدفع عبر شام كاش
-          </h2>
-
-          <p style={{ marginBottom: 15 }}>
-            خلي الزبون يمسح رمز QR التالي لإتمام عملية الدفع
-          </p>
-
-          <img
-            src="/sham-cash/qr.jpg"
-            alt="رمز الدفع عبر شام كاش"
-            style={{
-              display: "block",
-              width: "100%",
-              maxWidth: 300,
-              height: "auto",
-              margin: "auto",
-              objectFit: "contain",
-            }}
-          />
-
-          <div
-            style={{
-              marginTop: 15,
-              padding: 12,
-              background: "#dcfce7",
-              borderRadius: 10,
-              fontWeight: "bold",
-              color: "#166534",
-            }}
-          >
-            المبلغ المطلوب: {total.toLocaleString("en-US")} ل.س
-          </div>
-
-          <p style={{ marginTop: 12, fontSize: 13, color: "#555" }}>
-            تأكد من وصول المبلغ إلى حساب الصالة قبل تأكيد البيع.
-          </p>
-        </div>
-      )}
-
-      <button
-        onClick={completeSale}
-        disabled={processing || cart.length === 0}
-        style={{
-          padding: 14,
-          width: "100%",
-          maxWidth: 350,
-          background: "#222",
-          color: "white",
-          borderRadius: 10,
-          cursor: "pointer",
-          opacity: processing || cart.length === 0 ? 0.5 : 1,
-        }}
-      >
-        {processing
-          ? "جاري تسجيل الفاتورة..."
-          : "تأكيد البيع وإنشاء الفاتورة"}
-      </button>
-
-      {message && (
-        <p style={{ marginTop: 18, fontWeight: "bold" }}>{message}</p>
-      )}
-
-      <button
-        onClick={loadProducts}
-        style={{ display: "block", marginTop: 15, padding: 10 }}
-      >
-        تحديث المنتجات
-      </button>
+      </div>
     </main>
   );
 }

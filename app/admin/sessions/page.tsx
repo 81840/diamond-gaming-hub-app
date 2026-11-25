@@ -332,8 +332,13 @@ export default function SessionsPage() {
 
   if (loading) {
     return (
-      <main dir="rtl" style={{ padding: 30 }}>
-        جاري تحميل الكاشير...
+      <main
+        dir="rtl"
+        className="admin-shell admin-safe-bottom min-h-screen px-4 py-10 text-foreground sm:px-7"
+      >
+        <div className="admin-panel mx-auto max-w-6xl text-center text-text-muted">
+          جاري تحميل الكاشير...
+        </div>
       </main>
     );
   }
@@ -341,31 +346,26 @@ export default function SessionsPage() {
   return (
     <main
       dir="rtl"
-      style={{
-        minHeight: "100vh",
-        padding: 24,
-        maxWidth: 1100,
-        margin: "auto",
-      }}
+      className="admin-shell min-h-screen px-4 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] pt-6 text-foreground sm:px-7 lg:px-10 lg:py-10"
     >
-      <header style={{ marginBottom: 25 }}>
-        <h1>DIAMOND GAMING HUB</h1>
-        <h2>الكاشير وإدارة الجلسات</h2>
-        <p>إدارة وقت اللعب وحساب الفواتير تلقائياً</p>
+      <div className="mx-auto max-w-6xl">
+      <header className="mb-8 border-b border-diamond-gold/20 pb-6">
+        <p className="admin-gradient-text mb-2 text-xs font-bold tracking-[0.18em]">
+          DIAMOND GAMING HUB
+        </p>
+        <h1 className="admin-gradient-text text-3xl font-bold sm:text-4xl">
+          الكاشير وإدارة الجلسات
+        </h1>
+        <p className="mt-3 leading-7 text-text-muted">
+          إدارة وقت اللعب وحساب الفواتير تلقائياً
+        </p>
       </header>
 
-      <nav
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 10,
-          marginBottom: 25,
-        }}
-      >
+      <nav className="mb-7 flex flex-wrap gap-3">
         <button
           type="button"
           onClick={() => router.push("/admin")}
-          style={{ padding: 12, cursor: "pointer" }}
+          className="admin-button admin-button-secondary min-h-12 px-5"
         >
           الرئيسية
         </button>
@@ -373,7 +373,7 @@ export default function SessionsPage() {
         <button
           type="button"
           onClick={() => router.push("/admin/sessions")}
-          style={{ padding: 12, cursor: "pointer" }}
+          className="admin-button admin-button-primary min-h-12 px-5"
         >
           إدارة الجلسات
         </button>
@@ -381,7 +381,7 @@ export default function SessionsPage() {
         <button
           type="button"
           onClick={() => router.push("/admin/pos")}
-          style={{ padding: 12, cursor: "pointer" }}
+          className="admin-button admin-button-secondary min-h-12 px-5"
         >
           الكاشير والبيع
         </button>
@@ -389,7 +389,7 @@ export default function SessionsPage() {
         <button
           type="button"
           onClick={() => router.push("/admin/products")}
-          style={{ padding: 12, cursor: "pointer" }}
+          className="admin-button admin-button-secondary min-h-12 px-5"
         >
           المنتجات والمخزون
         </button>
@@ -397,7 +397,7 @@ export default function SessionsPage() {
         <button
           type="button"
           onClick={() => router.push("/admin/sales")}
-          style={{ padding: 12, cursor: "pointer" }}
+          className="admin-button admin-button-secondary min-h-12 px-5"
         >
           سجل المبيعات
         </button>
@@ -405,13 +405,7 @@ export default function SessionsPage() {
 
       {error && (
         <p
-          style={{
-            color: "#991b1b",
-            background: "#fee2e2",
-            padding: 12,
-            borderRadius: 8,
-            marginBottom: 15,
-          }}
+          className="mb-5 rounded-xl border border-status-danger/30 bg-status-danger/10 px-4 py-3 text-status-danger"
         >
           {error}
         </p>
@@ -419,27 +413,25 @@ export default function SessionsPage() {
 
       {success && (
         <p
-          style={{
-            color: "#166534",
-            background: "#dcfce7",
-            padding: 12,
-            borderRadius: 8,
-            marginBottom: 15,
-          }}
+          className="mb-5 rounded-xl border border-status-available/30 bg-status-available/10 px-4 py-3 text-status-available"
         >
           {success}
         </p>
       )}
 
-      <hr />
-
-      <section style={{ marginTop: 25 }}>
-        <h2>أجهزة الصالة ({stations.length})</h2>
+      <section className="mt-8">
+        <div className="mb-4 flex items-end justify-between gap-3">
+          <h2 className="admin-gradient-text text-2xl font-bold">
+            أجهزة الصالة ({stations.length})
+          </h2>
+        </div>
 
         {stations.length === 0 ? (
-          <p>لا توجد أجهزة مضافة حالياً.</p>
+          <p className="admin-panel text-center text-text-muted">
+            لا توجد أجهزة مضافة حالياً.
+          </p>
         ) : (
-          <div style={{ display: "grid", gap: 16 }}>
+          <div className="grid gap-4 xl:grid-cols-2">
             {stations.map((station) => {
               const session = getSessionForStation(station.id);
               const booking = getBlockingBooking(station.id);
@@ -451,54 +443,53 @@ export default function SessionsPage() {
               return (
                 <article
                   key={station.id}
-                  style={{
-                    border: "1px solid #888",
-                    borderRadius: 12,
-                    padding: 18,
-                    display: "grid",
-                    gap: 12,
-                  }}
+                  className={`admin-panel admin-device-card admin-device-card-${session ? "in_use" : station.status} grid gap-4`}
                 >
-                  <h3>{station.name}</h3>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-xl font-bold text-foreground">
+                        {station.name}
+                      </h3>
+                      <p className="mt-1 text-sm text-text-muted">
+                        النوع:{" "}
+                        {station.type === "playstation"
+                          ? "PlayStation"
+                          : station.type === "pubg"
+                            ? "PUBG Mobile"
+                            : "أخرى"}
+                      </p>
+                    </div>
+                    <span
+                      className={`admin-badge inline-flex border px-3 py-1 text-xs font-semibold ${
+                        station.status === "available"
+                          ? "admin-badge-available"
+                          : station.status === "in_use"
+                            ? "admin-badge-danger"
+                            : "admin-badge-reserved"
+                      }`}
+                    >
+                        الحالة: {statusLabel(station.status)}
+                    </span>
+                  </div>
 
-                  <p>
-                    النوع:{" "}
-                    {station.type === "playstation"
-                      ? "PlayStation"
-                      : station.type === "pubg"
-                        ? "PUBG Mobile"
-                        : "أخرى"}
-                  </p>
-
-                  <p>
-                    سعر الساعة:{" "}
-                    {Number(station.hourly_rate).toLocaleString(
-                      "en-US"
-                    )}{" "}
-                    ل.س
-                  </p>
-
-                  <p>
-                    الحالة: {statusLabel(station.status)}
-                  </p>
+                  <div className="rounded-xl border border-diamond-gold/15 bg-white/5 p-4">
+                    <p className="text-sm text-text-muted">سعر الساعة</p>
+                    <p className="mt-1 font-semibold text-diamond-gold">
+                      {Number(station.hourly_rate).toLocaleString("en-US")} ل.س
+                    </p>
+                  </div>
 
                   {booking && !session && (
                     <div
-                      style={{
-                        padding: 14,
-                        borderRadius: 8,
-                        background: "#fef3c7",
-                        color: "#92400e",
-                        border: "1px solid #f59e0b",
-                      }}
+                      className="rounded-[14px] border border-status-reserved/50 bg-status-reserved/10 p-4 text-status-reserved"
                     >
-                      <strong>
+                      <strong className="admin-badge admin-badge-reserved inline-flex border px-3 py-1 text-xs">
                         {new Date(booking.start_at).getTime() <= Date.now()
                           ? "الجهاز محجوز حالياً"
                           : "يوجد حجز قادم لهذا الجهاز"}
                       </strong>
 
-                      <p style={{ marginBottom: 0 }}>
+                      <p className="mt-2 text-sm">
                         موعد الحجز: {getBookingTime(booking.start_at)}
                         {" — "}
                         {getBookingTime(booking.end_at)}
@@ -507,58 +498,53 @@ export default function SessionsPage() {
                   )}
 
                   {session ? (
-                    <>
-                      <hr />
+                    <div className="grid gap-4 border-t border-white/10 pt-4">
+                      <h3 className="font-semibold text-foreground">
+                        الجلسة الحالية
+                      </h3>
 
-                      <h3>الجلسة الحالية</h3>
-
-                      <p>
-                        مدة اللعب:{" "}
-                        {getElapsedTime(session.started_at)}
-                      </p>
-
-                      <p>
-                        المبلغ التقريبي:{" "}
-                        {getEstimatedAmount(
-                          session
-                        ).toLocaleString("en-US")}{" "}
-                        ل.س
-                      </p>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="rounded-xl border border-diamond-gold/20 bg-white/5 p-4">
+                          <p className="text-sm text-text-muted">مدة اللعب</p>
+                          <p className="mt-2 text-lg font-bold text-foreground">
+                            {getElapsedTime(session.started_at)}
+                          </p>
+                        </div>
+                        <div className="rounded-xl border border-diamond-gold/20 bg-white/5 p-4">
+                          <p className="text-sm text-text-muted">المبلغ التقريبي</p>
+                          <p className="admin-gradient-text mt-1 text-3xl font-extrabold tabular-nums">
+                            {getEstimatedAmount(session).toLocaleString("en-US")}{" "}
+                            <span className="text-base">ل.س</span>
+                          </p>
+                        </div>
+                      </div>
 
                       <button
                         type="button"
                         disabled={!!isBusy}
                         onClick={() => endSession(session.id)}
-                        style={{
-                          padding: 14,
-                          cursor: "pointer",
-                          borderRadius: 8,
-                        }}
+                        className="admin-button admin-button-danger min-h-14 w-full px-6 text-base disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {isBusy
                           ? "جاري إنهاء الجلسة..."
                           : "إنهاء الجلسة وتسجيل الفاتورة"}
                       </button>
-                    </>
+                    </div>
                   ) : station.status === "available" && !booking ? (
                     <button
                       type="button"
                       disabled={!!isBusy}
                       onClick={() => openStartSession(station)}
-                      style={{
-                        padding: 14,
-                        cursor: "pointer",
-                        borderRadius: 8,
-                      }}
+                      className="admin-button admin-button-primary min-h-14 w-full px-6 text-base disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {isBusy ? "جاري بدء الجلسة..." : "بدء جلسة"}
                     </button>
                   ) : booking ? (
-                    <p style={{ color: "#b45309", fontWeight: "bold" }}>
+                    <p className="font-semibold text-status-reserved">
                       لا يمكن بدء جلسة جديدة بسبب وجود حجز قائم أو قادم.
                     </p>
                   ) : (
-                    <p>
+                    <p className="text-sm text-text-muted">
                       {station.status === "maintenance"
                         ? "الجهاز تحت الصيانة."
                         : "الجهاز قيد الاستخدام ولا توجد جلسة نشطة ظاهرة."}
@@ -573,42 +559,23 @@ export default function SessionsPage() {
 
       {pendingStation && (
         <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 1000,
-            background: "rgba(0, 0, 0, 0.65)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 16,
-          }}
+          className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
         >
           <div
             dir="rtl"
-            style={{
-              background: "#fff",
-              color: "#111",
-              width: "100%",
-              maxWidth: 450,
-              padding: 24,
-              borderRadius: 14,
-              boxShadow: "0 10px 35px rgba(0,0,0,0.3)",
-            }}
+            className="admin-modal w-full max-w-md p-6 text-foreground shadow-[0_20px_60px_#000a]"
           >
-            <h2 style={{ marginTop: 0 }}>بدء جلسة جديدة</h2>
+            <h2 className="admin-gradient-text text-xl font-bold">
+              بدء جلسة جديدة
+            </h2>
 
-            <p>
+            <p className="mt-4 text-text-muted">
               الجهاز: <strong>{pendingStation.name}</strong>
             </p>
 
             <label
               htmlFor="session-customer"
-              style={{
-                display: "block",
-                marginBottom: 8,
-                fontWeight: "bold",
-              }}
+              className="mb-2 mt-5 block font-semibold text-text-muted"
             >
               اختر الزبون
             </label>
@@ -619,16 +586,7 @@ export default function SessionsPage() {
               onChange={(event) =>
                 setSelectedCustomerId(event.target.value)
               }
-              style={{
-                width: "100%",
-                padding: 12,
-                borderRadius: 8,
-                border: "1px solid #999",
-                marginBottom: 18,
-                fontSize: 16,
-                background: "#fff",
-                color: "#111",
-              }}
+              className="admin-input mb-5 min-h-12 w-full rounded-[10px] border px-4 py-3"
             >
               <option value="">بدون زبون</option>
 
@@ -641,35 +599,19 @@ export default function SessionsPage() {
             </select>
 
             {customers.length === 0 && (
-              <p style={{ color: "#92400e", fontSize: 14 }}>
+              <p className="mb-4 text-sm text-status-reserved">
                 لا يوجد زبائن مسجلون حالياً. يمكنك بدء الجلسة بدون زبون.
               </p>
             )}
 
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: 10,
-              }}
-            >
+            <div className="flex flex-wrap gap-3">
               <button
                 type="button"
                 disabled={busyId === pendingStation.id}
                 onClick={() =>
                   startSession(selectedCustomerId || null)
                 }
-                style={{
-                  flex: 1,
-                  minWidth: 130,
-                  padding: 13,
-                  borderRadius: 8,
-                  cursor: "pointer",
-                  background: "#166534",
-                  color: "#fff",
-                  border: "none",
-                  fontWeight: "bold",
-                }}
+                className="admin-button admin-button-primary min-h-12 min-w-32 flex-1 px-5 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {busyId === pendingStation.id
                   ? "جاري بدء الجلسة..."
@@ -683,13 +625,7 @@ export default function SessionsPage() {
                   setPendingStation(null);
                   setSelectedCustomerId("");
                 }}
-                style={{
-                  flex: 1,
-                  minWidth: 100,
-                  padding: 13,
-                  borderRadius: 8,
-                  cursor: "pointer",
-                }}
+                className="admin-button admin-button-secondary min-h-12 min-w-24 flex-1 px-5 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 إلغاء
               </button>
@@ -697,6 +633,7 @@ export default function SessionsPage() {
           </div>
         </div>
       )}
+      </div>
     </main>
   );
 }

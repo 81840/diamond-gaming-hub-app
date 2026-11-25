@@ -24,9 +24,18 @@ export default function ConnectionTest() {
   }, []);
 
   return (
-    <main style={{ padding: 40, fontSize: 22 }}>
-      <h1>DIAMOND - Connection Test</h1>
-      <p>{status}</p>
+    <main
+      dir="rtl"
+      className="admin-shell admin-safe-bottom flex min-h-screen items-center justify-center px-4 py-10 text-foreground"
+    >
+      <section className="admin-panel w-full max-w-2xl">
+        <h1 className="admin-gradient-text text-2xl font-bold">
+          DIAMOND - Connection Test
+        </h1>
+        <p role="status" className="mt-4 break-words leading-7 text-text-muted">
+          {status}
+        </p>
+      </section>
     </main>
   );
 }

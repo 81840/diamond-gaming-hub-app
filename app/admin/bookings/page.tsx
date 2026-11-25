@@ -568,8 +568,10 @@ export default function BookingsPage() {
 
   if (loading) {
     return (
-      <main dir="rtl" style={{ padding: 30 }}>
-        جاري تحميل الحجوزات...
+      <main dir="rtl" className="admin-shell admin-safe-bottom min-h-screen px-4 py-10 text-foreground">
+        <div className="admin-panel mx-auto max-w-6xl text-center text-text-muted">
+          جاري تحميل الحجوزات...
+        </div>
       </main>
     );
   }
@@ -577,31 +579,28 @@ export default function BookingsPage() {
   return (
     <main
       dir="rtl"
-      style={{
-        minHeight: "100vh",
-        padding: 24,
-        maxWidth: 1200,
-        margin: "auto",
-      }}
+      className="admin-shell admin-safe-bottom min-h-screen px-4 py-6 text-foreground sm:px-7 lg:px-10 lg:py-10"
     >
-      <header style={{ marginBottom: 25 }}>
-        <h1>DIAMOND GAMING HUB</h1>
-        <h2>إدارة الحجوزات</h2>
-        <p>إدارة حجوزات أجهزة الصالة حسب التاريخ المحدد.</p>
+      <div className="mx-auto max-w-6xl">
+      <header className="mb-7 border-b border-diamond-gold/20 pb-6">
+        <p className="admin-gradient-text mb-2 text-xs font-bold tracking-[0.18em]">
+          DIAMOND GAMING HUB
+        </p>
+        <h1 className="admin-gradient-text text-3xl font-bold sm:text-4xl">
+          إدارة الحجوزات
+        </h1>
+        <p className="mt-3 leading-7 text-text-muted">
+          إدارة حجوزات أجهزة الصالة حسب التاريخ المحدد.
+        </p>
       </header>
 
       <nav
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 10,
-          marginBottom: 25,
-        }}
+        className="mb-7 flex flex-wrap gap-3"
       >
         <button
           type="button"
           onClick={() => router.push("/admin")}
-          style={navButtonStyle}
+          className="admin-button admin-button-secondary min-h-11 rounded-xl border px-4 py-2.5"
         >
           الرئيسية
         </button>
@@ -609,7 +608,7 @@ export default function BookingsPage() {
         <button
           type="button"
           onClick={() => router.push("/admin/sessions")}
-          style={navButtonStyle}
+          className="admin-button admin-button-secondary min-h-11 rounded-xl border px-4 py-2.5"
         >
           إدارة الجلسات
         </button>
@@ -617,7 +616,7 @@ export default function BookingsPage() {
         <button
           type="button"
           onClick={() => router.push("/admin/pos")}
-          style={navButtonStyle}
+          className="admin-button admin-button-secondary min-h-11 rounded-xl border px-4 py-2.5"
         >
           الكاشير والبيع
         </button>
@@ -627,7 +626,7 @@ export default function BookingsPage() {
             <button
               type="button"
               onClick={() => router.push("/admin/products")}
-              style={navButtonStyle}
+              className="admin-button admin-button-secondary min-h-11 rounded-xl border px-4 py-2.5"
             >
               المنتجات
             </button>
@@ -635,7 +634,7 @@ export default function BookingsPage() {
             <button
               type="button"
               onClick={() => router.push("/admin/sales")}
-              style={navButtonStyle}
+              className="admin-button admin-button-secondary min-h-11 rounded-xl border px-4 py-2.5"
             >
               سجل المبيعات
             </button>
@@ -645,13 +644,7 @@ export default function BookingsPage() {
 
       {error && (
         <div
-          style={{
-            padding: 14,
-            background: "#fee2e2",
-            color: "#991b1b",
-            borderRadius: 8,
-            marginBottom: 15,
-          }}
+          className="mb-4 rounded-xl border border-status-danger/30 bg-status-danger/10 p-4 text-status-danger"
         >
           {error}
         </div>
@@ -659,52 +652,41 @@ export default function BookingsPage() {
 
       {success && (
         <div
-          style={{
-            padding: 14,
-            background: "#dcfce7",
-            color: "#166534",
-            borderRadius: 8,
-            marginBottom: 15,
-          }}
+          className="mb-4 rounded-xl border border-status-available/30 bg-status-available/10 p-4 text-status-available"
         >
           {success}
         </div>
       )}
 
       <section
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))",
-          gap: 14,
-          marginBottom: 25,
-        }}
+        className="mb-7 grid grid-cols-2 gap-3 sm:grid-cols-4"
       >
-        <article style={cardStyle}>
-          <h3>حجوزات التاريخ المحدد</h3>
-          <h2>{selectedDateBookings.length}</h2>
+        <article className="admin-stat-card rounded-xl border border-diamond-gold/20">
+          <h3 className="text-sm text-text-muted">حجوزات التاريخ المحدد</h3>
+          <h2 className="admin-gradient-text text-2xl font-bold">{selectedDateBookings.length}</h2>
         </article>
 
-        <article style={cardStyle}>
-          <h3>قيد الانتظار</h3>
-          <h2>{pendingCount}</h2>
+        <article className="admin-stat-card rounded-xl border border-diamond-gold/20">
+          <h3 className="text-sm text-text-muted">قيد الانتظار</h3>
+          <h2 className="admin-gradient-text text-2xl font-bold">{pendingCount}</h2>
         </article>
 
-        <article style={cardStyle}>
-          <h3>الحجوزات المؤكدة</h3>
-          <h2>{confirmedCount}</h2>
+        <article className="admin-stat-card rounded-xl border border-diamond-gold/20">
+          <h3 className="text-sm text-text-muted">الحجوزات المؤكدة</h3>
+          <h2 className="admin-gradient-text text-2xl font-bold">{confirmedCount}</h2>
         </article>
 
-        <article style={cardStyle}>
-          <h3>الحجوزات النشطة</h3>
-          <h2>{activeBookings.length}</h2>
+        <article className="admin-stat-card rounded-xl border border-diamond-gold/20">
+          <h3 className="text-sm text-text-muted">الحجوزات النشطة</h3>
+          <h2 className="admin-gradient-text text-2xl font-bold">{activeBookings.length}</h2>
         </article>
       </section>
 
-      <section style={{ ...cardStyle, marginBottom: 25 }}>
-        <h2>إدارة الزبائن</h2>
+      <section style={cardStyle} className="mb-6">
+        <h2 className="admin-gradient-text text-xl font-bold">إدارة الزبائن</h2>
 
-        <p>
-          عدد الزبائن المسجلين: <strong>{customers.length}</strong>
+        <p className="text-text-muted">
+          عدد الزبائن المسجلين: <strong className="text-foreground">{customers.length}</strong>
         </p>
 
         <button
@@ -716,8 +698,9 @@ export default function BookingsPage() {
           }}
           style={{
             ...buttonStyle,
-            background: "#1d4ed8",
-            color: "white",
+            background: "rgba(255,255,255,.05)",
+            color: "#f5f2ea",
+            border: "1px solid rgba(212,164,49,.3)",
           }}
         >
           {showNewCustomer ? "إغلاق نموذج الإضافة" : "إضافة زبون جديد"}
@@ -759,8 +742,8 @@ export default function BookingsPage() {
               disabled={savingCustomer}
               style={{
                 ...buttonStyle,
-                background: "#166534",
-                color: "white",
+                background: "linear-gradient(135deg,#f6e27a,#d4a431 55%,#8a6414)",
+                color: "#1a1204",
                 opacity: savingCustomer ? 0.7 : 1,
               }}
             >
@@ -771,100 +754,111 @@ export default function BookingsPage() {
       </section>
 
       <section style={cardStyle}>
-        <h2>إضافة حجز جديد</h2>
+        <h2 className="admin-gradient-text text-xl font-bold">إضافة حجز جديد</h2>
 
         <form
           onSubmit={createBooking}
           style={{ display: "grid", gap: 15 }}
         >
-          <label>
-            اختيار الجهاز
+          <div className="grid gap-4 rounded-2xl border border-diamond-gold/20 bg-white/[0.02] p-4">
+            <h3 className="admin-gradient-text font-bold">01 · المحطة</h3>
+            <label>
+              اختيار الجهاز
 
-            <select
-              required
-              value={stationId}
-              onChange={(e) => setStationId(e.target.value)}
-              style={inputStyle}
-            >
-              <option value="">اختر الجهاز</option>
+              <select
+                required
+                value={stationId}
+                onChange={(e) => setStationId(e.target.value)}
+                style={inputStyle}
+              >
+                <option value="">اختر الجهاز</option>
 
-              {stations.map((station) => (
-                <option
-                  key={station.id}
-                  value={station.id}
-                  disabled={station.status === "maintenance"}
-                >
-                  {station.name}
-                  {station.status === "maintenance" ? " (صيانة)" : ""}
-                </option>
-              ))}
-            </select>
-          </label>
+                {stations.map((station) => (
+                  <option
+                    key={station.id}
+                    value={station.id}
+                    disabled={station.status === "maintenance"}
+                  >
+                    {station.name}
+                    {station.status === "maintenance" ? " (صيانة)" : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
 
-          <label>
-            اختيار الزبون
+          <div className="grid gap-4 rounded-2xl border border-diamond-gold/20 bg-white/[0.02] p-4">
+            <h3 className="admin-gradient-text font-bold">02 · الموعد</h3>
+            <label>
+              تاريخ الحجز
 
-            <select
-              value={customerId}
-              onChange={(e) => setCustomerId(e.target.value)}
-              style={inputStyle}
-            >
-              <option value="">بدون زبون محدد</option>
+              <input
+                type="date"
+                required
+                min={todayKey}
+                value={bookingDate}
+                onChange={(e) => setBookingDate(e.target.value)}
+                style={inputStyle}
+              />
+            </label>
 
-              {customers.map((customer) => (
-                <option key={customer.id} value={customer.id}>
-                  {customer.full_name}
-                  {customer.phone ? " - " + customer.phone : ""}
-                </option>
-              ))}
-            </select>
-          </label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label>
+                وقت البداية (بتوقيت دمشق)
 
-          <p style={{ color: "#666", margin: 0 }}>
-            يمكنك إضافة زبون جديد من قسم إدارة الزبائن أعلاه.
-          </p>
+                <input
+                  type="time"
+                  required
+                  value={startAt}
+                  onChange={(e) => setStartAt(e.target.value)}
+                  style={inputStyle}
+                />
+              </label>
 
-          <label>
-            تاريخ الحجز
+              <label>
+                وقت النهاية (بتوقيت دمشق)
 
-            <input
-              type="date"
-              required
-              min={todayKey}
-              value={bookingDate}
-              onChange={(e) => setBookingDate(e.target.value)}
-              style={inputStyle}
-            />
-          </label>
+                <input
+                  type="time"
+                  required
+                  value={endAt}
+                  onChange={(e) => setEndAt(e.target.value)}
+                  style={inputStyle}
+                />
+              </label>
+            </div>
 
-          <label>
-            وقت البداية (بتوقيت دمشق)
+            <p className="m-0 text-sm leading-6 text-text-muted">
+              اختر التاريخ والوقت المناسبين. يجب أن يكون وقت بداية الحجز في المستقبل.
+              جميع الأوقات محسوبة بتوقيت دمشق.
+            </p>
+          </div>
 
-            <input
-              type="time"
-              required
-              value={startAt}
-              onChange={(e) => setStartAt(e.target.value)}
-              style={inputStyle}
-            />
-          </label>
+          <div className="grid gap-4 rounded-2xl border border-diamond-gold/20 bg-white/[0.02] p-4">
+            <h3 className="admin-gradient-text font-bold">03 · الزبون</h3>
+            <label>
+              اختيار الزبون
 
-          <label>
-            وقت النهاية (بتوقيت دمشق)
+              <select
+                value={customerId}
+                onChange={(e) => setCustomerId(e.target.value)}
+                style={inputStyle}
+              >
+                <option value="">بدون زبون محدد</option>
 
-            <input
-              type="time"
-              required
-              value={endAt}
-              onChange={(e) => setEndAt(e.target.value)}
-              style={inputStyle}
-            />
-          </label>
+                {customers.map((customer) => (
+                  <option key={customer.id} value={customer.id}>
+                    {customer.full_name}
+                    {customer.phone ? " - " + customer.phone : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-          <p style={{ color: "#666", margin: 0 }}>
-            اختر التاريخ والوقت المناسبين. يجب أن يكون وقت بداية الحجز في المستقبل.
-            جميع الأوقات محسوبة بتوقيت دمشق.
-          </p>
+            <p className="m-0 text-sm text-text-muted">
+              يمكنك إضافة زبون جديد من قسم إدارة الزبائن أعلاه.
+            </p>
+          </div>
 
           <label>
             ملاحظات الحجز
@@ -883,8 +877,10 @@ export default function BookingsPage() {
             disabled={saving}
             style={{
               ...buttonStyle,
-              background: "#166534",
-              color: "white",
+              background: "linear-gradient(135deg,#f6e27a,#d4a431 55%,#8a6414)",
+              color: "#1a1204",
+              minHeight: 52,
+              fontSize: 16,
               opacity: saving ? 0.7 : 1,
             }}
           >
@@ -893,55 +889,76 @@ export default function BookingsPage() {
         </form>
       </section>
 
-      <section style={{ marginTop: 30 }}>
-        <h2>حجوزات التاريخ المحدد ({selectedDateBookings.length})</h2>
+      <section className="mt-8">
+        <h2 className="admin-gradient-text text-2xl font-bold">
+          حجوزات التاريخ المحدد ({selectedDateBookings.length})
+        </h2>
 
-        <p>
-          التاريخ المختار: <strong>{bookingDate}</strong>
+        <p className="my-4 text-text-muted">
+          التاريخ المختار: <strong className="text-foreground">{bookingDate}</strong>
         </p>
 
         {selectedDateBookings.length === 0 ? (
-          <p>لا توجد حجوزات لهذا التاريخ حالياً.</p>
+          <div className="admin-empty-state p-6 text-center text-text-muted">
+            لا توجد حجوزات لهذا التاريخ حالياً.
+          </div>
         ) : (
-          <div style={{ display: "grid", gap: 15 }}>
+          <div className="grid gap-4">
             {selectedDateBookings.map((booking) => {
               const busy = busyId === booking.id;
               const customerPhone = getCustomerPhone(booking.customer_id);
 
               return (
-                <article key={booking.id} style={cardStyle}>
-                  <h3>{getStationName(booking.station_id)}</h3>
+                <article key={booking.id} style={cardStyle} className="admin-device-card">
+                  <h3 className="admin-gradient-text text-lg font-bold">
+                    {getStationName(booking.station_id)}
+                  </h3>
 
-                  <p>
+                  <p className="text-text-muted">
                     الزبون: {getCustomerName(booking.customer_id)}
                   </p>
 
                   {customerPhone && (
-                    <p>رقم الهاتف: {customerPhone}</p>
+                    <p className="text-text-muted">رقم الهاتف: {customerPhone}</p>
                   )}
 
-                  <p>
+                  <p className="text-text-muted">
                     وقت البداية:{" "}
-                    <strong>{getTime(booking.start_at)}</strong>
+                    <strong className="text-foreground">{getTime(booking.start_at)}</strong>
                   </p>
 
-                  <p>
+                  <p className="text-text-muted">
                     وقت النهاية:{" "}
-                    <strong>{getTime(booking.end_at)}</strong>
+                    <strong className="text-foreground">{getTime(booking.end_at)}</strong>
                   </p>
 
-                  <p>
+                  <p className="flex flex-wrap items-center gap-2 text-text-muted">
                     الحالة:{" "}
-                    <strong>{getStatusLabel(booking.status)}</strong>
+                    <strong
+                      className="admin-badge rounded-full border px-3 py-1 text-sm"
+                      style={{
+                        borderColor:
+                          booking.status === "confirmed" ||
+                          booking.status === "completed"
+                            ? "#3ddc97"
+                            : booking.status === "cancelled"
+                              ? "#ff6b6b"
+                              : "#f5b942",
+                        color:
+                          booking.status === "confirmed" ||
+                          booking.status === "completed"
+                            ? "#3ddc97"
+                            : booking.status === "cancelled"
+                              ? "#ff6b6b"
+                              : "#f5b942",
+                      }}
+                    >
+                      {getStatusLabel(booking.status)}
+                    </strong>
                   </p>
 
                   <div
-                    style={{
-                      display: "flex",
-                      flexWrap: "wrap",
-                      gap: 8,
-                      marginTop: 12,
-                    }}
+                    className="mt-3 flex flex-wrap gap-2"
                   >
                     {booking.status === "pending" && (
                       <button
@@ -952,8 +969,9 @@ export default function BookingsPage() {
                         }
                         style={{
                           ...buttonStyle,
-                          background: "#166534",
-                          color: "white",
+                          background: "rgba(61,220,151,.1)",
+                          border: "1px solid rgba(61,220,151,.45)",
+                          color: "#3ddc97",
                         }}
                       >
                         تأكيد الحجز
@@ -969,8 +987,9 @@ export default function BookingsPage() {
                         }
                         style={{
                           ...buttonStyle,
-                          background: "#1d4ed8",
-                          color: "white",
+                          background: "rgba(212,164,49,.12)",
+                          border: "1px solid rgba(212,164,49,.45)",
+                          color: "#f6e27a",
                         }}
                       >
                         إكمال الحجز
@@ -986,8 +1005,9 @@ export default function BookingsPage() {
                         }
                         style={{
                           ...buttonStyle,
-                          background: "#b91c1c",
-                          color: "white",
+                          background: "rgba(255,107,107,.1)",
+                          border: "1px solid rgba(255,107,107,.45)",
+                          color: "#ff6b6b",
                         }}
                       >
                         إلغاء الحجز
@@ -1001,8 +1021,9 @@ export default function BookingsPage() {
                         onClick={() => deleteBooking(booking.id)}
                         style={{
                           ...buttonStyle,
-                          background: "#555",
-                          color: "white",
+                          background: "rgba(255,255,255,.05)",
+                          border: "1px solid rgba(212,164,49,.3)",
+                          color: "#f5f2ea",
                         }}
                       >
                         حذف
@@ -1010,23 +1031,27 @@ export default function BookingsPage() {
                     )}
                   </div>
 
-                  {busy && <p>جاري تنفيذ العملية...</p>}
+                  {busy && <p className="text-sm text-text-muted">جاري تنفيذ العملية...</p>}
                 </article>
               );
             })}
           </div>
         )}
       </section>
+      </div>
     </main>
   );
 }
 
 const cardStyle: React.CSSProperties = {
-  border: "1px solid #888",
-  borderRadius: 12,
-  padding: 18,
+  border: "1px solid rgba(212,164,49,.3)",
+  borderRadius: 20,
+  padding: 12,
   display: "grid",
   gap: 10,
+  background:
+    "linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02))",
+  boxShadow: "0 20px 60px #000a, 0 0 40px rgba(212,164,49,.08)",
 };
 
 const inputStyle: React.CSSProperties = {
@@ -1034,19 +1059,20 @@ const inputStyle: React.CSSProperties = {
   width: "100%",
   padding: 12,
   marginTop: 8,
-  borderRadius: 8,
-  border: "1px solid #888",
+  borderRadius: 10,
+  border: "1px solid rgba(212,164,49,.3)",
+  background: "rgba(255,255,255,.07)",
+  color: "#f5f2ea",
   boxSizing: "border-box",
 };
 
 const buttonStyle: React.CSSProperties = {
-  padding: 12,
-  borderRadius: 8,
-  border: "none",
-  cursor: "pointer",
-};
-
-const navButtonStyle: React.CSSProperties = {
-  padding: 12,
+  padding: "11px 22px",
+  minHeight: 44,
+  borderRadius: 12,
+  border: "1px solid transparent",
+  background: "linear-gradient(135deg,#f6e27a,#d4a431 55%,#8a6414)",
+  color: "#1a1204",
+  fontWeight: 700,
   cursor: "pointer",
 };

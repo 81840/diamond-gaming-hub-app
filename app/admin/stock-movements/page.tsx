@@ -6,6 +6,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as XLSX from "xlsx";
 import { supabase } from "@/lib/supabase";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Table } from "@/components/ui/table";
 
 type Movement = {
   id: string;
@@ -241,32 +246,36 @@ export default function StockMovementsPage() {
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-slate-950 p-4 text-white md:p-8"
+      className="admin-shell admin-safe-bottom min-h-screen px-4 py-6 text-foreground sm:px-7 lg:px-10 lg:py-10"
     >
       <div className="mx-auto max-w-7xl">
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <div className="mb-7 flex flex-wrap items-center justify-between gap-4 border-b border-diamond-gold/20 pb-6">
           <div>
-            <h1 className="text-2xl font-bold text-yellow-400 md:text-3xl">
+            <p className="admin-gradient-text mb-2 text-xs font-bold tracking-[0.18em]">
+              DIAMOND GAMING HUB
+            </p>
+            <h1 className="admin-gradient-text text-2xl font-bold md:text-3xl">
               حركات المخزون
             </h1>
-            <p className="mt-2 text-sm text-slate-400">
+            <p className="mt-2 text-sm text-text-muted">
               متابعة جميع عمليات الشراء والبيع وتعديلات الكميات
             </p>
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <button
+            <Button
               type="button"
+              variant="secondary"
               onClick={exportToExcel}
               disabled={loading || filteredMovements.length === 0}
-              className="rounded-xl bg-green-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-green-500 disabled:cursor-not-allowed disabled:opacity-40"
+              className="disabled:cursor-not-allowed disabled:opacity-40"
             >
-              📊 تصدير Excel
-            </button>
+              تصدير Excel
+            </Button>
 
             <Link
               href="/admin"
-              className="rounded-xl border border-slate-700 px-4 py-2 text-sm transition hover:bg-slate-800"
+              className="admin-button admin-button-secondary inline-flex min-h-11 items-center justify-center px-4 py-2 text-sm"
             >
               العودة للوحة الإدارة
             </Link>
@@ -274,79 +283,78 @@ export default function StockMovementsPage() {
         </div>
 
         {error && (
-          <div className="mb-5 rounded-xl border border-red-800 bg-red-950/50 p-4 text-red-300">
+          <div className="mb-5 rounded-xl border border-status-danger/30 bg-status-danger/10 p-4 text-status-danger">
             {error}
           </div>
         )}
 
         <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-            <p className="text-sm text-slate-400">
+          <Card className="admin-stat-card">
+            <p className="text-sm text-text-muted">
               إجمالي الكميات المشتراة
             </p>
-            <p className="mt-2 text-3xl font-bold text-green-400">
+            <p className="admin-gradient-text mt-2 text-3xl font-bold">
               {totalPurchases}
             </p>
-          </div>
+          </Card>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-            <p className="text-sm text-slate-400">
+          <Card className="admin-stat-card">
+            <p className="text-sm text-text-muted">
               إجمالي الكميات المباعة
             </p>
-            <p className="mt-2 text-3xl font-bold text-red-400">
+            <p className="mt-2 text-3xl font-bold text-status-danger">
               {totalSales}
             </p>
-          </div>
+          </Card>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-            <p className="text-sm text-slate-400">
+          <Card className="admin-stat-card">
+            <p className="text-sm text-text-muted">
               عدد تعديلات المخزون
             </p>
-            <p className="mt-2 text-3xl font-bold text-yellow-400">
+            <p className="mt-2 text-3xl font-bold text-diamond-gold">
               {totalAdjustments}
             </p>
-          </div>
+          </Card>
         </div>
 
-        <div className="mb-5 rounded-2xl border border-slate-800 bg-slate-900 p-4">
-          <h2 className="mb-4 font-bold">البحث والتصفية</h2>
+        <div className="admin-panel mb-5">
+          <h2 className="admin-gradient-text mb-4 text-xl font-bold">
+            البحث والتصفية
+          </h2>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div>
-              <label className="mb-2 block text-sm text-slate-300">
+              <label className="mb-2 block text-sm text-text-muted">
                 البحث باسم المنتج
               </label>
-              <input
+              <Input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="اكتب اسم المنتج..."
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white outline-none focus:border-yellow-400"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm text-slate-300">
+              <label className="mb-2 block text-sm text-text-muted">
                 من تاريخ
               </label>
-              <input
+              <Input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm text-slate-300">
+              <label className="mb-2 block text-sm text-text-muted">
                 إلى تاريخ
               </label>
-              <input
+              <Input
                 type="date"
                 value={endDate}
                 min={startDate || undefined}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"
               />
             </div>
           </div>
@@ -358,54 +366,52 @@ export default function StockMovementsPage() {
               { value: "sale", label: "المبيعات" },
               { value: "adjustment", label: "التعديلات" },
             ].map((item) => (
-              <button
+              <Button
                 key={item.value}
+                type="button"
+                variant={filter === item.value ? "primary" : "secondary"}
                 onClick={() => setFilter(item.value)}
-                className={`rounded-xl px-4 py-2 text-sm transition ${
-                  filter === item.value
-                    ? "bg-yellow-400 font-bold text-black"
-                    : "bg-slate-800 text-slate-300 hover:bg-slate-700"
-                }`}
+                className="min-h-11 px-4 py-2 text-sm"
               >
                 {item.label}
-              </button>
+              </Button>
             ))}
 
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={clearFilters}
-              className="rounded-xl border border-slate-600 px-4 py-2 text-sm text-slate-300 hover:bg-slate-800"
+              className="min-h-11 px-4 py-2 text-sm"
             >
               مسح الفلاتر
-            </button>
+            </Button>
           </div>
         </div>
 
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-400">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm text-text-muted">
           <span>نتائج البحث: {filteredMovements.length}</span>
           <span>إجمالي الحركات المسجلة: {movements.length}</span>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
+        <div className="admin-panel overflow-hidden">
           {loading ? (
-            <div className="p-10 text-center text-slate-400">
+            <div className="p-10 text-center text-text-muted">
               جاري تحميل حركات المخزون...
             </div>
           ) : filteredMovements.length === 0 ? (
-            <div className="p-10 text-center text-slate-400">
+            <div className="p-10 text-center text-text-muted">
               لا توجد حركات تطابق البحث أو الفلاتر المحددة
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] text-right text-sm">
-                <thead className="bg-slate-800 text-slate-300">
+            <Table className="min-w-[850px]">
+                <thead>
                   <tr>
-                    <th className="p-4">المنتج</th>
-                    <th className="p-4">نوع الحركة</th>
-                    <th className="p-4">الكمية</th>
-                    <th className="p-4">تكلفة الوحدة</th>
-                    <th className="p-4">ملاحظات</th>
-                    <th className="p-4">التاريخ</th>
+                    <th>المنتج</th>
+                    <th>نوع الحركة</th>
+                    <th>الكمية</th>
+                    <th>تكلفة الوحدة</th>
+                    <th>ملاحظات</th>
+                    <th>التاريخ</th>
                   </tr>
                 </thead>
 
@@ -413,59 +419,58 @@ export default function StockMovementsPage() {
                   {filteredMovements.map((movement) => (
                     <tr
                       key={movement.id}
-                      className="border-t border-slate-800 hover:bg-slate-800/50"
+                      className="hover:bg-white/5"
                     >
-                      <td className="p-4 font-semibold">
+                      <td className="font-semibold">
                         {productNames[movement.product_id] ||
                           "منتج غير معروف"}
                       </td>
 
-                      <td className="p-4">
-                        <span
-                          className={`rounded-lg px-3 py-1 text-xs font-bold ${
+                      <td>
+                        <Badge
+                          variant={
                             movement.movement_type === "purchase"
-                              ? "bg-green-950 text-green-400"
+                              ? "available"
                               : movement.movement_type === "sale"
-                                ? "bg-red-950 text-red-400"
-                                : "bg-yellow-950 text-yellow-400"
-                          }`}
+                                ? "danger"
+                                : "gold"
+                          }
                         >
                           {movementLabels[movement.movement_type] ||
                             movement.movement_type}
-                        </span>
+                        </Badge>
                       </td>
 
                       <td
-                        className={`p-4 font-bold ${
+                        className={`font-bold ${
                           Number(movement.quantity_change) > 0
-                            ? "text-green-400"
+                            ? "text-status-available"
                             : Number(movement.quantity_change) < 0
-                              ? "text-red-400"
-                              : "text-slate-300"
+                              ? "text-status-danger"
+                              : "text-text-muted"
                         }`}
                       >
                         {Number(movement.quantity_change) > 0 ? "+" : ""}
                         {movement.quantity_change}
                       </td>
 
-                      <td className="p-4">
+                      <td>
                         {movement.unit_cost === null
                           ? "—"
                           : `${Number(movement.unit_cost).toLocaleString("en-US")} ل.س`}
                       </td>
 
-                      <td className="max-w-xs p-4 text-slate-400">
+                      <td className="max-w-xs text-text-muted">
                         {movement.notes || "—"}
                       </td>
 
-                      <td className="whitespace-nowrap p-4 text-slate-400">
+                      <td className="whitespace-nowrap text-text-muted">
                         {formatDate(movement.created_at)}
                       </td>
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+            </Table>
           )}
         </div>
       </div>

@@ -4,6 +4,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Table } from "@/components/ui/table";
 
 type Expense = {
   id: string;
@@ -197,20 +201,12 @@ export default function ExpensesPage() {
     return result;
   }, {});
 
-  const inputStyle = {
-    width: "100%",
-    padding: 12,
-    border: "1px solid #888",
-    borderRadius: 8,
-    background: "transparent",
-    color: "inherit",
-    boxSizing: "border-box" as const,
-  };
-
   if (loading) {
     return (
-      <main dir="rtl" style={{ padding: 25 }}>
-        جاري تحميل صفحة المصروفات...
+      <main dir="rtl" className="admin-shell admin-safe-bottom min-h-screen px-4 py-10 text-foreground">
+        <div className="admin-panel mx-auto max-w-6xl text-center text-text-muted">
+          جاري تحميل صفحة المصروفات...
+        </div>
       </main>
     );
   }
@@ -218,90 +214,62 @@ export default function ExpensesPage() {
   return (
     <main
       dir="rtl"
-      style={{
-        maxWidth: 1100,
-        margin: "auto",
-        padding: 24,
-        minHeight: "100vh",
-      }}
+      className="admin-shell admin-safe-bottom min-h-screen px-4 py-6 text-foreground sm:px-7 lg:px-10 lg:py-10"
     >
-      <header style={{ marginBottom: 25 }}>
-        <h1>DIAMOND GAMING HUB</h1>
-        <h2>إدارة المصروفات</h2>
-        <p>تسجيل المصروفات ومراجعة سجلها</p>
-      </header>
+      <div className="mx-auto max-w-6xl">
+        <header className="mb-8 border-b border-diamond-gold/20 pb-6">
+          <p className="admin-gradient-text mb-2 text-xs font-bold tracking-[0.18em]">
+            DIAMOND GAMING HUB
+          </p>
+          <h1 className="admin-gradient-text text-3xl font-bold sm:text-4xl">
+            إدارة المصروفات
+          </h1>
+          <p className="mt-3 leading-7 text-text-muted">
+            تسجيل المصروفات ومراجعة سجلها
+          </p>
+        </header>
 
-      {error && (
-        <div
-          style={{
-            border: "1px solid #dc2626",
-            borderRadius: 8,
-            padding: 14,
-            marginBottom: 15,
-            color: "#dc2626",
-            overflowWrap: "anywhere",
-          }}
-        >
-          {error}
-        </div>
-      )}
+        {error && (
+          <div className="mb-5 break-words rounded-xl border border-status-danger/30 bg-status-danger/10 p-4 text-status-danger">
+            {error}
+          </div>
+        )}
 
-      {success && (
-        <div
-          style={{
-            border: "1px solid #16a34a",
-            borderRadius: 8,
-            padding: 14,
-            marginBottom: 15,
-            color: "#16a34a",
-          }}
-        >
-          {success}
-        </div>
-      )}
+        {success && (
+          <div className="mb-5 rounded-xl border border-status-available/30 bg-status-available/10 p-4 text-status-available">
+            {success}
+          </div>
+        )}
 
-      <section
-        style={{
-          border: "1px solid #888",
-          borderRadius: 12,
-          padding: 20,
-          marginBottom: 25,
-        }}
-      >
-        <h2>تسجيل مصروف جديد</h2>
+        <Card className="mb-7">
+          <h2 className="admin-gradient-text mb-5 text-xl font-bold">
+            تسجيل مصروف جديد
+          </h2>
 
-        <form onSubmit={saveExpense} style={{ display: "grid", gap: 14 }}>
-          <label>
+        <form onSubmit={saveExpense} className="grid gap-4">
+          <label className="grid gap-2 text-sm font-medium text-text-muted">
             عنوان المصروف *
-            <input
+            <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="مثلاً: فاتورة كهرباء"
               required
-              style={inputStyle}
             />
           </label>
 
-          <label>
+          <label className="grid gap-2 text-sm font-medium text-text-muted">
             التصنيف
-            <input
+            <Input
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               placeholder="مثلاً: كهرباء، إنترنت، صيانة"
-              style={inputStyle}
             />
           </label>
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-              gap: 14,
-            }}
-          >
-            <label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="grid gap-2 text-sm font-medium text-text-muted">
               المبلغ *
-              <input
+              <Input
                 type="number"
                 min="0.01"
                 step="any"
@@ -309,121 +277,123 @@ export default function ExpensesPage() {
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="أدخل المبلغ"
                 required
-                style={inputStyle}
               />
             </label>
 
-            <label>
+            <label className="grid gap-2 text-sm font-medium text-text-muted">
               العملة *
-              <input
+              <Input
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
                 placeholder="SYP"
                 required
-                style={inputStyle}
               />
             </label>
           </div>
 
-          <label>
+          <label className="grid gap-2 text-sm font-medium text-text-muted">
             ملاحظات
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="ملاحظات إضافية (اختياري)"
               rows={3}
-              style={inputStyle}
+              className="admin-input w-full rounded-[10px] border p-3"
             />
           </label>
 
-          <button
+          <Button
             type="submit"
             disabled={saving}
-            style={{
-              padding: 14,
-              borderRadius: 8,
-              cursor: saving ? "not-allowed" : "pointer",
-              fontWeight: "bold",
-            }}
+            className="min-h-12 w-full sm:w-auto"
           >
             {saving ? "جاري تسجيل المصروف..." : "حفظ المصروف"}
-          </button>
+          </Button>
         </form>
-      </section>
+        </Card>
 
-      <section
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-          gap: 15,
-          marginBottom: 25,
-        }}
-      >
-        <article
-          style={{ border: "1px solid #888", borderRadius: 10, padding: 18 }}
-        >
-          <h3>عدد المصروفات المعروضة</h3>
-          <h2>{expenses.length}</h2>
-        </article>
+        <section className="mb-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <Card className="admin-stat-card">
+            <p className="text-sm text-text-muted">عدد المصروفات المعروضة</p>
+            <h2 className="admin-gradient-text mt-2 text-3xl font-bold">
+              {expenses.length}
+            </h2>
+          </Card>
 
-        {Object.entries(totals).map(([code, total]) => (
-          <article
-            key={code}
-            style={{ border: "1px solid #888", borderRadius: 10, padding: 18 }}
+          {Object.entries(totals).map(([code, total]) => (
+            <Card key={code} className="admin-stat-card">
+              <p className="text-sm text-text-muted">
+                إجمالي المصروفات - {code}
+              </p>
+              <h2 className="admin-gradient-text mt-2 text-xl font-bold">
+                {formatMoney(total, code)}
+              </h2>
+            </Card>
+          ))}
+        </section>
+
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <h2 className="admin-gradient-text text-2xl font-bold">
+            سجل المصروفات
+          </h2>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={loadExpenses}
+            disabled={refreshing}
           >
-            <h3>إجمالي المصروفات - {code}</h3>
-            <h2>{formatMoney(total, code)}</h2>
-          </article>
-        ))}
-      </section>
+            {refreshing ? "جاري التحديث..." : "تحديث السجل"}
+          </Button>
+        </div>
 
-      <div style={{ marginBottom: 20 }}>
-        <button
-          onClick={loadExpenses}
-          disabled={refreshing}
-          style={{ padding: 12, cursor: "pointer" }}
+        <section>
+          {expenses.length === 0 ? (
+            <Card className="text-center text-text-muted">
+              لا توجد مصروفات مسجلة حالياً.
+            </Card>
+          ) : (
+            <Table>
+              <thead>
+                <tr>
+                  <th>المصروف</th>
+                  <th>التصنيف</th>
+                  <th>المبلغ</th>
+                  <th>ملاحظات</th>
+                  <th>التاريخ</th>
+                </tr>
+              </thead>
+              <tbody>
+                {expenses.map((expense) => (
+                  <tr key={expense.id}>
+                    <td className="font-semibold text-foreground">
+                      {expense.title}
+                    </td>
+                    <td>{expense.category || "غير محدد"}</td>
+                    <td className="font-bold text-diamond-gold">
+                      {formatMoney(Number(expense.amount), expense.currency)}
+                    </td>
+                    <td className="max-w-xs text-text-muted">
+                      {expense.notes || "—"}
+                    </td>
+                    <td className="whitespace-nowrap text-text-muted">
+                      {formatDate(expense.created_at)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+        </section>
+
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => router.push("/admin")}
+          className="mt-6"
         >
-          {refreshing ? "جاري التحديث..." : "تحديث السجل"}
-        </button>
+          العودة إلى لوحة الإدارة
+        </Button>
       </div>
-
-      <section>
-        <h2>سجل المصروفات</h2>
-
-        {expenses.length === 0 ? (
-          <p>لا توجد مصروفات مسجلة حالياً.</p>
-        ) : (
-          <div style={{ display: "grid", gap: 12 }}>
-            {expenses.map((expense) => (
-              <article
-                key={expense.id}
-                style={{
-                  border: "1px solid #888",
-                  borderRadius: 10,
-                  padding: 18,
-                  display: "grid",
-                  gap: 8,
-                }}
-              >
-                <h3>{expense.title}</h3>
-                <p>التصنيف: {expense.category || "غير محدد"}</p>
-                <h3>
-                  المبلغ: {formatMoney(Number(expense.amount), expense.currency)}
-                </h3>
-                <p>التاريخ: {formatDate(expense.created_at)}</p>
-                {expense.notes && <p>ملاحظات: {expense.notes}</p>}
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <button
-        onClick={() => router.push("/admin")}
-        style={{ padding: 12, marginTop: 25, cursor: "pointer" }}
-      >
-        العودة إلى لوحة الإدارة
-      </button>
     </main>
   );
 }

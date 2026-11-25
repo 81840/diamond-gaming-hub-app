@@ -4,6 +4,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { Button } from "@/components/ui/button";
+import { DiamondLogo } from "@/components/ui/diamond-logo";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 
 type CustomerProfile = {
   id: string;
@@ -219,9 +223,9 @@ export default function CustomerDashboard() {
     return (
       <main
         dir="rtl"
-        className="flex min-h-screen items-center justify-center bg-[#090A12] text-[#F5C451]"
+        className="admin-shell admin-safe-bottom flex min-h-screen items-center justify-center px-4 text-text-muted"
       >
-        جارٍ تحميل حسابك...
+        <div className="admin-panel text-center">جارٍ تحميل حسابك...</div>
       </main>
     );
   }
@@ -230,9 +234,11 @@ export default function CustomerDashboard() {
     return (
       <main
         dir="rtl"
-        className="flex min-h-screen items-center justify-center bg-[#090A12] px-5 text-white"
+        className="admin-shell admin-safe-bottom flex min-h-screen items-center justify-center px-4 text-foreground"
       >
-        <p>{pageError || "جارٍ تحويلك إلى صفحة الدخول..."}</p>
+        <p className="admin-panel max-w-lg text-center leading-7">
+          {pageError || "جارٍ تحويلك إلى صفحة الدخول..."}
+        </p>
       </main>
     );
   }
@@ -240,114 +246,119 @@ export default function CustomerDashboard() {
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-[#090A12] px-4 py-8 text-white md:px-10"
+      className="admin-shell admin-safe-bottom min-h-screen px-4 py-6 text-foreground sm:px-7 lg:px-10 lg:py-10"
     >
       <div className="mx-auto max-w-6xl">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#393044] pb-6">
-          <div>
-            <h1 className="text-2xl font-black text-[#F5C451]">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-diamond-gold/20 pb-6">
+          <div className="flex items-center gap-3">
+            <DiamondLogo className="h-auto w-12 drop-shadow-[0_0_10px_rgba(212,164,49,0.24)]" />
+            <div>
+            <h1 className="admin-gradient-text text-2xl font-extrabold tracking-[0.08em]">
               DIAMOND GAMING HUB
             </h1>
-            <p className="mt-2 text-sm text-gray-400">
+            <p className="mt-2 text-sm text-text-muted">
               لوحة حساب الزبون
             </p>
+            </div>
           </div>
 
-          <button
+          <Button
+            type="button"
+            variant="danger"
             onClick={handleLogout}
-            className="rounded-xl border border-red-800 px-5 py-3 text-sm font-bold text-red-300 hover:bg-red-950/40"
+            className="rounded-xl px-5 py-3 text-sm"
           >
             تسجيل الخروج
-          </button>
+          </Button>
         </header>
 
         {pageError && (
-          <div className="mt-5 rounded-xl border border-red-800 bg-red-950/40 p-4 text-sm leading-7 text-red-300">
+          <div role="alert" className="mt-5 break-words rounded-xl border border-status-danger/40 bg-status-danger/10 p-4 text-sm leading-7 text-status-danger">
             {pageError}
           </div>
         )}
 
-        <section className="mt-8 rounded-2xl border border-[#51432B] bg-gradient-to-l from-[#282018] to-[#171625] p-6">
-          <p className="text-sm text-gray-400">مرحباً بك</p>
-          <h2 className="mt-2 text-3xl font-black text-[#F5C451]">
+        <section className="admin-panel mt-8">
+          <p className="text-sm text-text-muted">مرحباً بك</p>
+          <h2 className="admin-gradient-text mt-2 text-3xl font-bold">
             {profile.full_name}
           </h2>
-          <p className="mt-3 text-sm text-gray-400">
+          <p className="mt-3 text-sm text-text-muted">
             حسابك الشخصي في DIAMOND GAMING HUB
           </p>
         </section>
 
         <section className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="rounded-2xl border border-[#393044] bg-[#151625] p-6">
-            <p className="text-sm text-gray-400">نقاط الولاء</p>
-            <p className="mt-3 text-4xl font-black text-[#F5C451]">
+          <div className="admin-stat-card rounded-xl border border-diamond-gold/20">
+            <p className="text-sm text-text-muted">نقاط الولاء</p>
+            <p className="admin-gradient-text mt-3 text-4xl font-extrabold">
               {profile.points ?? 0}
             </p>
-            <p className="mt-2 text-xs text-gray-500">
+            <p className="mt-2 text-xs text-text-muted">
               مجموع نقاط حسابك
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#393044] bg-[#151625] p-6">
-            <p className="text-sm text-gray-400">إجمالي حجوزاتك</p>
-            <p className="mt-3 text-4xl font-black text-purple-300">
+          <div className="admin-stat-card rounded-xl border border-diamond-gold/20">
+            <p className="text-sm text-text-muted">إجمالي حجوزاتك</p>
+            <p className="admin-gradient-text mt-3 text-4xl font-extrabold">
               {bookings.length}
             </p>
-            <p className="mt-2 text-xs text-gray-500">
+            <p className="mt-2 text-xs text-text-muted">
               الحجوزات المسجلة في حسابك
             </p>
           </div>
         </section>
 
-        <section className="mt-10 rounded-2xl border border-[#393044] bg-[#151625] p-6">
+        <section className="admin-panel mt-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-2xl font-black text-[#F5C451]">
+              <h2 className="admin-gradient-text text-2xl font-bold">
                 سجل نقاط الولاء
               </h2>
-              <p className="mt-2 text-sm text-gray-400">
+              <p className="mt-2 text-sm text-text-muted">
                 تفاصيل النقاط المكتسبة من جلسات اللعب ومشتريات المنتجات.
               </p>
             </div>
-            <span className="rounded-xl bg-[#282018] px-4 py-2 text-sm font-bold text-[#F5C451]">
+            <span className="admin-badge admin-badge-gold">
               {loyaltyTransactions.length} عملية
             </span>
           </div>
 
           {loyaltyTransactions.length === 0 ? (
-            <div className="mt-6 rounded-xl border border-[#393044] bg-[#090A12] p-6 text-center text-sm text-gray-400">
+            <div className="admin-empty-state mt-5 p-6 text-center text-sm text-text-muted">
               لا توجد عمليات نقاط مسجلة في حسابك حتى الآن.
             </div>
           ) : (
-            <div className="mt-6 space-y-3">
+            <div className="mt-5 space-y-3">
               {loyaltyTransactions.map((transaction) => (
                 <article
                   key={transaction.id}
-                  className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#393044] bg-[#090A12] p-4"
+                  className="rounded-xl border border-diamond-gold/20 bg-white/[0.03] p-4"
                 >
-                  <div className="min-w-0">
-                    <h3 className="font-bold text-white">
-                      {transactionLabel(transaction)}
-                    </h3>
-                    <p className="mt-2 text-xs text-gray-500">
-                      {formatDate(transaction.created_at)}
-                    </p>
-                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <h3 className="font-bold text-foreground">
+                        {transactionLabel(transaction)}
+                      </h3>
+                      <p className="mt-2 text-xs text-text-muted">
+                        {formatDate(transaction.created_at)}
+                      </p>
+                    </div>
 
-                  <div className="shrink-0 text-left">
-                    <p
-                      className={`text-xl font-black ${
-                        transaction.points > 0
-                          ? "text-[#F5C451]"
-                          : "text-red-300"
-                      }`}
-                    >
-                      {transaction.points > 0 ? "+" : ""}
-                      {transaction.points}
-                    </p>
-                    <p className="mt-1 text-xs text-gray-500">
-                      نقطة
-                    </p>
+                    <div className="shrink-0 text-end">
+                      <p
+                        className={`text-xl font-black ${
+                          transaction.points > 0
+                            ? "text-status-available"
+                            : "text-status-danger"
+                        }`}
+                      >
+                        {transaction.points > 0 ? "+" : ""}
+                        {transaction.points}
+                      </p>
+                      <p className="mt-1 text-xs text-text-muted">نقطة</p>
+                    </div>
                   </div>
                 </article>
               ))}
@@ -355,27 +366,63 @@ export default function CustomerDashboard() {
           )}
         </section>
 
-        <section className="mt-10 rounded-2xl border border-[#393044] bg-[#151625] p-6">
-          <h2 className="text-2xl font-black text-[#F5C451]">
+        <section className="admin-panel mt-8">
+          <h2 className="admin-gradient-text text-2xl font-bold">
             احجز جهازك
           </h2>
-          <p className="mt-2 text-sm text-gray-400">
+          <p className="mt-2 text-sm text-text-muted">
             اختر جهازاً متاحاً وحدد موعد الحجز.
           </p>
+
+          <div className="mt-6">
+            <h3 className="mb-3 text-lg font-bold text-foreground">
+              الأجهزة المتاحة
+            </h3>
+            {stations.length === 0 ? (
+              <div className="admin-empty-state p-5 text-center text-sm text-text-muted">
+                لا توجد أجهزة متاحة حالياً.
+              </div>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {stations.map((station) => (
+                  <article
+                    key={station.id}
+                    className="admin-device-card admin-device-card-available grid gap-2 rounded-[14px] border p-4"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <h4 className="font-bold text-foreground">
+                        {station.name}
+                      </h4>
+                      <span className="admin-badge admin-badge-available">
+                        متاح
+                      </span>
+                    </div>
+                    <p className="text-sm text-text-muted">
+                      نوع الجهاز: {station.type}
+                    </p>
+                    <p className="text-sm font-semibold text-diamond-gold">
+                      {station.hourly_rate} ل.س / ساعة
+                    </p>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
 
           <form
             onSubmit={handleBooking}
             className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2"
           >
             <div className="md:col-span-2">
-              <label className="mb-2 block text-sm font-bold">
+              <label htmlFor="customer-booking-station" className="mb-2 block text-sm font-semibold text-text-muted">
                 اختر الجهاز
               </label>
-              <select
+              <Select
+                id="customer-booking-station"
                 value={stationId}
                 onChange={(e) => setStationId(e.target.value)}
                 required
-                className="w-full rounded-xl border border-[#45405A] bg-[#090A12] px-4 py-3 text-white outline-none focus:border-[#F5C451]"
+                className="admin-input min-h-14 w-full rounded-[10px] border px-4 py-3 text-base outline-none"
               >
                 <option value="">اختر جهازاً متاحاً</option>
                 {stations.map((station) => (
@@ -383,93 +430,100 @@ export default function CustomerDashboard() {
                     {station.name} - {station.type} - {station.hourly_rate} ل.س / ساعة
                   </option>
                 ))}
-              </select>
+              </Select>
 
               {stations.length === 0 && (
-                <p className="mt-2 text-sm text-yellow-300">
+                <p className="mt-2 text-sm text-status-reserved">
                   لا توجد أجهزة متاحة حالياً.
                 </p>
               )}
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-bold">
+              <label htmlFor="customer-booking-start" className="mb-2 block text-sm font-semibold text-text-muted">
                 وقت بداية الحجز
               </label>
-              <input
+              <Input
+                id="customer-booking-start"
                 type="datetime-local"
                 value={startAt}
                 onChange={(e) => setStartAt(e.target.value)}
                 required
-                className="w-full rounded-xl border border-[#45405A] bg-[#090A12] px-4 py-3 text-white outline-none focus:border-[#F5C451]"
+                className="admin-input min-h-14 w-full rounded-[10px] border px-4 py-3 text-base outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-bold">
+              <label htmlFor="customer-booking-end" className="mb-2 block text-sm font-semibold text-text-muted">
                 وقت نهاية الحجز
               </label>
-              <input
+              <Input
+                id="customer-booking-end"
                 type="datetime-local"
                 value={endAt}
                 onChange={(e) => setEndAt(e.target.value)}
                 required
-                className="w-full rounded-xl border border-[#45405A] bg-[#090A12] px-4 py-3 text-white outline-none focus:border-[#F5C451]"
+                className="admin-input min-h-14 w-full rounded-[10px] border px-4 py-3 text-base outline-none"
               />
             </div>
 
             {bookingMessage && (
-              <div className="md:col-span-2 rounded-xl border border-[#65539A] bg-purple-950/30 p-4 text-sm leading-7 text-purple-200">
+              <div role="status" className="md:col-span-2 break-words rounded-xl border border-diamond-gold/30 bg-diamond-gold/5 p-4 text-sm leading-7 text-foreground">
                 {bookingMessage}
               </div>
             )}
 
             <div className="md:col-span-2">
-              <button
+              <Button
                 type="submit"
                 disabled={bookingLoading || stations.length === 0}
-                className="w-full rounded-xl bg-gradient-to-l from-[#F5B82E] to-[#FFE08A] py-4 font-black text-[#241A2C] transition hover:opacity-90 disabled:opacity-50"
+                className="min-h-14 w-full rounded-xl px-5 py-3 text-base disabled:opacity-50"
               >
                 {bookingLoading
                   ? "جارٍ إرسال طلب الحجز..."
                   : "تأكيد طلب الحجز"}
-              </button>
+              </Button>
             </div>
           </form>
         </section>
 
-        <section className="mt-10">
-          <h2 className="text-2xl font-black text-[#F5C451]">
+        <section className="mt-8">
+          <h2 className="admin-gradient-text text-2xl font-bold">
             حجوزاتي
           </h2>
 
           {bookings.length === 0 ? (
-            <div className="mt-5 rounded-2xl border border-[#393044] bg-[#151625] p-8 text-center text-gray-400">
+            <div className="admin-empty-state mt-5 p-8 text-center text-text-muted">
               لا توجد حجوزات في حسابك حتى الآن.
             </div>
           ) : (
             <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
               {bookings.map((booking) => (
-                <article
-                  key={booking.id}
-                  className="rounded-2xl border border-[#393044] bg-[#151625] p-5"
-                >
+                <article key={booking.id} className="admin-panel">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="text-lg font-black text-white">
+                    <h3 className="text-lg font-bold text-foreground">
                       {booking.station_name}
                     </h3>
-                    <span className="rounded-full bg-purple-950/60 px-3 py-1 text-xs text-purple-200">
+                    <span
+                      className={`admin-badge ${
+                        booking.status === "cancelled"
+                          ? "admin-badge-danger"
+                          : booking.status === "pending"
+                            ? "admin-badge-reserved"
+                            : "admin-badge-available"
+                      }`}
+                    >
                       {statusLabel(booking.status)}
                     </span>
                   </div>
 
-                  <p className="mt-3 text-sm text-gray-400">
+                  <p className="mt-3 text-sm text-text-muted">
                     نوع الجهاز: {booking.station_type}
                   </p>
-                  <p className="mt-2 text-sm text-gray-300">
+                  <p className="mt-2 text-sm text-text-muted">
                     البداية: {formatDate(booking.start_at)}
                   </p>
-                  <p className="mt-2 text-sm text-gray-300">
+                  <p className="mt-2 text-sm text-text-muted">
                     النهاية: {formatDate(booking.end_at)}
                   </p>
                 </article>
@@ -478,7 +532,7 @@ export default function CustomerDashboard() {
           )}
         </section>
 
-        <footer className="mt-12 border-t border-[#393044] py-6 text-center text-xs text-gray-500">
+        <footer className="mt-10 border-t border-diamond-gold/20 py-6 text-center text-xs text-text-muted">
           DIAMOND GAMING HUB © 2026
         </footer>
       </div>

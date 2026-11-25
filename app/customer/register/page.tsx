@@ -4,6 +4,9 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { Button } from "@/components/ui/button";
+import { DiamondLogo } from "@/components/ui/diamond-logo";
+import { Input } from "@/components/ui/input";
 
 export default function CustomerRegisterPage() {
   const router = useRouter();
@@ -72,102 +75,115 @@ export default function CustomerRegisterPage() {
   }
 
   return (
-    <main dir="rtl" className="flex min-h-screen items-center justify-center bg-[#090A12] px-4 py-10 text-white">
-      <div className="w-full max-w-md rounded-3xl border border-[#393044] bg-[#151625] p-7 shadow-2xl md:p-9">
-        <Link href="/" className="block text-center text-sm text-gray-400 hover:text-[#F5C451]">
+    <main
+      dir="rtl"
+      className="admin-shell admin-safe-bottom flex min-h-screen items-center justify-center px-4 py-10 text-foreground sm:px-6"
+    >
+      <div className="admin-panel w-full max-w-md p-6 sm:p-8">
+        <Link
+          href="/"
+          className="inline-flex min-h-11 w-full items-center justify-center text-center text-sm text-text-muted hover:text-diamond-gold"
+        >
           العودة إلى الرئيسية
         </Link>
 
-        <h1 className="mt-7 text-center text-3xl font-black text-[#F5C451]">
-          DIAMOND
-        </h1>
-        <p className="mt-2 text-center text-sm tracking-[4px] text-purple-300">
-          GAMING HUB
-        </p>
+        <div className="mt-6 flex flex-col items-center text-center">
+          <DiamondLogo className="h-auto w-24 drop-shadow-[0_0_16px_rgba(212,164,49,0.28)]" />
+          <h1 className="admin-gradient-text mt-3 text-3xl font-extrabold tracking-[0.16em]">
+            DIAMOND
+          </h1>
+          <p className="mt-2 text-xs tracking-[0.5em] text-text-muted">
+            GAMING HUB
+          </p>
+        </div>
 
-        <h2 className="mt-8 text-center text-2xl font-black">
+        <h2 className="mt-7 text-center text-2xl font-bold">
           إنشاء حساب زبون
         </h2>
-        <p className="mt-3 text-center text-sm text-gray-400">
+        <p className="mt-3 text-center text-sm leading-7 text-text-muted">
           أنشئ حسابك لتتمكن من حجز الأجهزة ومتابعة نقاطك.
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+        <form onSubmit={handleSubmit} className="mt-7 grid gap-5">
           <div>
-            <label className="mb-2 block text-sm font-bold">الاسم الكامل</label>
-            <input
+            <label htmlFor="customer-register-name" className="mb-2 block text-sm font-semibold text-text-muted">الاسم الكامل</label>
+            <Input
+              id="customer-register-name"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               autoComplete="name"
               required
-              className="w-full rounded-xl border border-[#45405A] bg-[#090A12] px-4 py-3 outline-none focus:border-[#F5C451]"
+              className="admin-input min-h-14 w-full rounded-[10px] border px-4 py-3 text-base outline-none"
               placeholder="أدخل اسمك الكامل"
             />
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-bold">البريد الإلكتروني</label>
-            <input
+            <label htmlFor="customer-register-email" className="mb-2 block text-sm font-semibold text-text-muted">البريد الإلكتروني</label>
+            <Input
+              id="customer-register-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
               required
-              className="w-full rounded-xl border border-[#45405A] bg-[#090A12] px-4 py-3 outline-none focus:border-[#F5C451]"
+              className="admin-input min-h-14 w-full rounded-[10px] border px-4 py-3 text-base outline-none"
               placeholder="name@example.com"
               dir="ltr"
             />
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-bold">كلمة المرور</label>
-            <input
+            <label htmlFor="customer-register-password" className="mb-2 block text-sm font-semibold text-text-muted">كلمة المرور</label>
+            <Input
+              id="customer-register-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="new-password"
               minLength={8}
               required
-              className="w-full rounded-xl border border-[#45405A] bg-[#090A12] px-4 py-3 outline-none focus:border-[#F5C451]"
+              className="admin-input min-h-14 w-full rounded-[10px] border px-4 py-3 text-base outline-none"
               placeholder="8 أحرف على الأقل"
             />
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-bold">تأكيد كلمة المرور</label>
-            <input
+            <label htmlFor="customer-register-confirm-password" className="mb-2 block text-sm font-semibold text-text-muted">تأكيد كلمة المرور</label>
+            <Input
+              id="customer-register-confirm-password"
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               autoComplete="new-password"
               required
-              className="w-full rounded-xl border border-[#45405A] bg-[#090A12] px-4 py-3 outline-none focus:border-[#F5C451]"
+              className="admin-input min-h-14 w-full rounded-[10px] border px-4 py-3 text-base outline-none"
               placeholder="أعد كتابة كلمة المرور"
             />
           </div>
 
           {message && (
-            <div className={`rounded-xl border p-3 text-sm leading-7 ${
+            <div role={success ? "status" : "alert"} className={`break-words rounded-xl border p-4 text-sm leading-7 ${
               success
-                ? "border-green-700 bg-green-950/40 text-green-300"
-                : "border-red-800 bg-red-950/40 text-red-300"
+                ? "border-status-available/40 bg-status-available/10 text-status-available"
+                : "border-status-danger/40 bg-status-danger/10 text-status-danger"
             }`}>
               {message}
             </div>
           )}
 
-          <button
+          <Button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-gradient-to-l from-[#F5B82E] to-[#FFE08A] py-4 font-black text-[#241A2C] transition hover:opacity-90 disabled:opacity-50"
+            className="min-h-14 w-full rounded-xl px-5 py-3 text-base disabled:opacity-50"
           >
             {loading ? "جارٍ إنشاء الحساب..." : "إنشاء الحساب"}
-          </button>
+          </Button>
         </form>
 
-        <p className="mt-7 text-center text-sm text-gray-400">
+        <p className="mt-6 text-center text-sm text-text-muted">
           لديك حساب بالفعل؟{" "}
-          <Link href="/customer/login" className="font-bold text-[#F5C451] hover:underline">
+          <Link href="/customer/login" className="inline-flex min-h-11 items-center font-bold text-diamond-gold hover:underline">
             تسجيل الدخول
           </Link>
         </p>

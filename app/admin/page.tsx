@@ -4,6 +4,15 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { AppShell } from "@/components/ui/app-shell";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
+import { Select } from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
 
 type StationStatus = "available" | "in_use" | "maintenance";
 type UserRole = "owner" | "admin" | "cashier";
@@ -286,8 +295,8 @@ export default function AdminPage() {
     if (currentBooking) {
       return {
         label: "محجوز حالياً",
-        color: "#b45309",
-        background: "#fef3c7",
+        color: "var(--res)",
+        background: "rgba(245, 185, 66, 0.08)",
         booking: currentBooking,
       };
     }
@@ -299,8 +308,8 @@ export default function AdminPage() {
     if (nextBooking) {
       return {
         label: "محجوز لاحقاً اليوم",
-        color: "#1d4ed8",
-        background: "#dbeafe",
+        color: "var(--res)",
+        background: "rgba(245, 185, 66, 0.08)",
         booking: nextBooking,
       };
     }
@@ -308,253 +317,269 @@ export default function AdminPage() {
     return null;
   }
 
+  const navigation = (
+    <>
+      {role === "owner" && (
+        <Button
+          variant="secondary"
+          className="admin-nav-item w-full justify-start text-start lg:w-full"
+          type="button"
+          onClick={() => router.push("/admin/users")}
+        >
+          <span className="admin-icon-box admin-nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="9" cy="8" r="3" />
+              <path d="M3.5 20v-1.5a5.5 5.5 0 0 1 11 0V20zM16 5.5a3 3 0 0 1 0 5.8M18 14a4 4 0 0 1 2.5 3.7V20h-3" />
+            </svg>
+          </span>
+          <span className="admin-nav-desktop-label">إدارة المستخدمين</span>
+          <span className="admin-nav-mobile-label">المستخدمون</span>
+        </Button>
+      )}
+
+      <Button
+        variant="ghost"
+        className="admin-nav-item shrink-0 whitespace-nowrap lg:w-full lg:justify-start"
+        type="button"
+        onClick={() => router.push("/admin/sessions")}
+      >
+        <span className="admin-icon-box admin-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <rect x="3" y="5" width="18" height="13" rx="2" />
+            <path d="M8 21h8M12 18v3M7 10h4M7 14h2m4-4h4m-4 4h4" />
+          </svg>
+        </span>
+        <span className="admin-nav-desktop-label">إدارة الجلسات</span>
+        <span className="admin-nav-mobile-label">الجلسات</span>
+      </Button>
+      <Button
+        variant="ghost"
+        className="admin-nav-item shrink-0 whitespace-nowrap lg:w-full lg:justify-start"
+        type="button"
+        onClick={() => router.push("/admin/bookings")}
+      >
+        <span className="admin-icon-box admin-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M16 3v4M8 3v4M3 10h18M7 14h3m-3 3h7" />
+          </svg>
+        </span>
+        <span className="admin-nav-desktop-label">إدارة الحجوزات</span>
+        <span className="admin-nav-mobile-label">الحجوزات</span>
+      </Button>
+      <Button
+        variant="ghost"
+        className="admin-nav-item shrink-0 whitespace-nowrap lg:w-full lg:justify-start"
+        type="button"
+        onClick={() => router.push("/admin/pos")}
+      >
+        <span className="admin-icon-box admin-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <rect x="4" y="3" width="16" height="18" rx="2" />
+            <path d="M8 7h8M8 11h2m4 0h2m-8 4h2m4 0h2m-7 6v-3m6 3v-3" />
+          </svg>
+        </span>
+        <span className="admin-nav-desktop-label">الكاشير والبيع</span>
+        <span className="admin-nav-mobile-label">الكاشير</span>
+      </Button>
+      <Button
+        variant="ghost"
+        className="admin-nav-item shrink-0 whitespace-nowrap lg:w-full lg:justify-start"
+        type="button"
+        onClick={() => router.push("/admin/products")}
+      >
+        <span className="admin-icon-box admin-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="m3 7 9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10M7.5 5 16 9" />
+          </svg>
+        </span>
+        <span className="admin-nav-desktop-label">المنتجات والمخزون</span>
+        <span className="admin-nav-mobile-label">المخزون</span>
+      </Button>
+      <Button
+        variant="ghost"
+        className="admin-nav-item shrink-0 whitespace-nowrap lg:w-full lg:justify-start"
+        type="button"
+        onClick={() => router.push("/admin/sales")}
+      >
+        <span className="admin-icon-box admin-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 20V10m5 10V4m5 16v-7m5 7V7M2 20h20" />
+          </svg>
+        </span>
+        <span className="admin-nav-desktop-label">سجل المبيعات</span>
+        <span className="admin-nav-mobile-label">المبيعات</span>
+      </Button>
+
+      {role !== "cashier" && (
+        <>
+          <Button
+            variant="ghost"
+            className="admin-nav-item shrink-0 whitespace-nowrap lg:w-full lg:justify-start"
+            type="button"
+            onClick={() => router.push("/admin/purchases")}
+          >
+            <span className="admin-icon-box admin-nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M3 4h2l2.2 11.5a2 2 0 0 0 2 1.5h8.6a2 2 0 0 0 2-1.6L21 8H6" />
+                <circle cx="10" cy="21" r="1" />
+                <circle cx="18" cy="21" r="1" />
+              </svg>
+            </span>
+            <span className="admin-nav-desktop-label">تسجيل المشتريات</span>
+            <span className="admin-nav-mobile-label">مشتريات</span>
+          </Button>
+          <Button
+            variant="ghost"
+            className="admin-nav-item shrink-0 whitespace-nowrap lg:w-full lg:justify-start"
+            type="button"
+            onClick={() => router.push("/admin/purchases/history")}
+          >
+            <span className="admin-icon-box admin-nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5" />
+                <path d="M2 8V2h6" />
+              </svg>
+            </span>
+            <span className="admin-nav-desktop-label">سجل المشتريات</span>
+            <span className="admin-nav-mobile-label">سجل الشراء</span>
+          </Button>
+          <Button
+            variant="secondary"
+            className="admin-nav-item shrink-0 whitespace-nowrap lg:w-full lg:justify-start"
+            type="button"
+            onClick={() => router.push("/admin/cash-closing")}
+          >
+            <span className="admin-icon-box admin-nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <rect x="3" y="6" width="18" height="14" rx="2" />
+                <path d="M7 6V4h10v2m-8 5h6m-3-3v6" />
+              </svg>
+            </span>
+            <span className="admin-nav-desktop-label">إغلاق الصندوق اليومي</span>
+            <span className="admin-nav-mobile-label">الإغلاق</span>
+          </Button>
+          <Button
+            variant="secondary"
+            className="admin-nav-item shrink-0 whitespace-nowrap lg:w-full lg:justify-start"
+            type="button"
+            onClick={() => router.push("/admin/stock-movements")}
+          >
+            <span className="admin-icon-box admin-nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M4 7h14m0 0-3-3m3 3-3 3M20 17H6m0 0 3-3m-3 3 3 3" />
+              </svg>
+            </span>
+            <span className="admin-nav-desktop-label">حركات المخزون</span>
+            <span className="admin-nav-mobile-label">الحركات</span>
+          </Button>
+        </>
+      )}
+    </>
+  );
+
   if (loading) {
     return (
-      <main dir="rtl" style={{ padding: 30 }}>
-        جاري تحميل لوحة الإدارة...
+      <main className="admin-shell admin-safe-bottom min-h-screen px-4 text-foreground">
+        <Spinner label="جاري تحميل لوحة الإدارة..." />
       </main>
     );
   }
 
   return (
-    <main
-      dir="rtl"
-      style={{
-        minHeight: "100vh",
-        padding: 24,
-        maxWidth: 1100,
-        margin: "auto",
-      }}
-    >
-      <header style={{ marginBottom: 30 }}>
-        <h1>DIAMOND GAMING HUB</h1>
-        <h2>لوحة الإدارة</h2>
-        <p>أهلاً بك {name}</p>
-        <p>
-          الصلاحية:{" "}
-          <strong>
-            {role === "owner"
-              ? "المالك"
-              : role === "admin"
-              ? "مدير"
-              : "كاشير"}
-          </strong>
-        </p>
-        <p>إدارة أجهزة الصالة والكاشير والحجوزات</p>
-      </header>
+    <AppShell name={name} role={role} navigation={navigation}>
+      <PageHeader
+        eyebrow="DIAMOND GAMING HUB"
+        title="لوحة الإدارة"
+        description="إدارة أجهزة الصالة والكاشير والحجوزات"
+      />
 
-      <nav
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 10,
-          marginBottom: 25,
-        }}
-      >
-        {role === "owner" && (
-          <button
-            type="button"
-            onClick={() => router.push("/admin/users")}
-            style={{
-              padding: 12,
-              cursor: "pointer",
-              fontWeight: "bold",
-              backgroundColor: "#1d4ed8",
-              color: "white",
-              border: "none",
-              borderRadius: 6,
-            }}
-          >
-            {"\u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645\u064A\u0646"}
-          </button>
-        )}
-
-        <button
-          type="button"
-          onClick={() => router.push("/admin/sessions")}
-          style={{ padding: 12, cursor: "pointer" }}
-        >
-          إدارة الجلسات
-        </button>
-
-        <button
-          type="button"
-          onClick={() => router.push("/admin/bookings")}
-          style={{ padding: 12, cursor: "pointer" }}
-        >
-          إدارة الحجوزات
-        </button>
-
-        <button
-          type="button"
-          onClick={() => router.push("/admin/pos")}
-          style={{ padding: 12, cursor: "pointer" }}
-        >
-          الكاشير والبيع
-        </button>
-
-        <button
-          type="button"
-          onClick={() => router.push("/admin/products")}
-          style={{ padding: 12, cursor: "pointer" }}
-        >
-          المنتجات والمخزون
-        </button>
-
-        {/* سجل المبيعات متاح للمالك والمدير والكاشير */}
-        <button
-          type="button"
-          onClick={() => router.push("/admin/sales")}
-          style={{ padding: 12, cursor: "pointer" }}
-        >
-          سجل المبيعات
-        </button>
-
-        {/* بقية الوظائف الإدارية تبقى مخفية عن الكاشير */}
-        {role !== "cashier" && (
-          <>
-            <button
-              type="button"
-              onClick={() => router.push("/admin/purchases")}
-              style={{ padding: 12, cursor: "pointer" }}
-            >
-              تسجيل المشتريات
-            </button>
-
-            <button
-              type="button"
-              onClick={() => router.push("/admin/purchases/history")}
-              style={{ padding: 12, cursor: "pointer" }}
-            >
-              سجل المشتريات
-            </button>
-
-            <button
-              type="button"
-              onClick={() => router.push("/admin/cash-closing")}
-              style={{
-                padding: 12,
-                cursor: "pointer",
-                fontWeight: "bold",
-                backgroundColor: "#16a34a",
-                color: "white",
-                border: "none",
-                borderRadius: 6,
-              }}
-            >
-              إغلاق الصندوق اليومي
-            </button>
-
-            <button
-              type="button"
-              onClick={() => router.push("/admin/stock-movements")}
-              style={{
-                padding: 12,
-                cursor: "pointer",
-                fontWeight: "bold",
-                backgroundColor: "#facc15",
-                color: "#111827",
-                border: "none",
-                borderRadius: 6,
-              }}
-            >
-              حركات المخزون
-            </button>
-          </>
-        )}
-      </nav>
+      <Card className="mb-7 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-sm text-text-muted">أهلاً بك</p>
+          <p className="mt-1 text-xl font-bold text-foreground">{name}</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="text-sm text-text-muted">الصلاحية</span>
+          <Badge variant="gold">
+            {role === "owner" ? "المالك" : role === "admin" ? "مدير" : "كاشير"}
+          </Badge>
+        </div>
+      </Card>
 
       {error && (
-        <p
-          style={{
-            color: "#991b1b",
-            background: "#fee2e2",
-            padding: 12,
-            borderRadius: 8,
-            marginBottom: 15,
-          }}
+        <div
+          role="alert"
+          className="mb-5 rounded-lg border border-status-danger/30 bg-status-danger/10 px-4 py-3 text-status-danger"
         >
           {error}
-        </p>
+        </div>
       )}
-
       {success && (
-        <p
-          style={{
-            color: "#166534",
-            background: "#dcfce7",
-            padding: 12,
-            borderRadius: 8,
-            marginBottom: 15,
-          }}
+        <div
+          role="status"
+          className="mb-5 rounded-lg border border-status-available/30 bg-status-available/10 px-4 py-3 text-status-available"
         >
           {success}
-        </p>
+        </div>
       )}
 
-      <section style={{ marginBottom: 25 }}>
-        <h2>ملخص حجوزات اليوم</h2>
-
-        <div
-          style={{
-            padding: 18,
-            border: "1px solid #888",
-            borderRadius: 10,
-            marginTop: 12,
-          }}
-        >
-          <h2 style={{ margin: 0 }}>
-            {todayBookings.length} حجز
-          </h2>
-
-          <p style={{ marginBottom: 0 }}>
-            عدد الحجوزات غير الملغاة وغير المكتملة لهذا اليوم.
-          </p>
+      <section className="mb-8">
+        <div className="mb-4 flex items-end justify-between gap-3">
+          <div>
+            <p className="text-sm text-text-muted">نظرة سريعة</p>
+            <h2 className="admin-gradient-text mt-1 font-heading text-xl font-bold">
+              ملخص حجوزات اليوم
+            </h2>
+          </div>
+          <Badge variant="gold">اليوم</Badge>
         </div>
+        <Card className="admin-stat-card border-s-2 border-s-diamond-gold">
+          <p className="admin-gradient-text font-heading text-4xl font-bold">
+            {todayBookings.length}
+          </p>
+          <p className="mt-2 text-sm text-text-muted">
+            حجز غير ملغى وغير مكتمل لهذا اليوم.
+          </p>
+        </Card>
       </section>
 
       {canManageStations && (
-        <>
-          <hr />
-
-          <section style={{ marginTop: 25, marginBottom: 35 }}>
-            <h2>إضافة جهاز جديد</h2>
-
-            <form
-              onSubmit={addStation}
-              style={{
-                display: "grid",
-                gap: 12,
-                maxWidth: 500,
-              }}
-            >
-              <label>اسم الجهاز</label>
-
-              <input
+        <Card className="mb-8">
+          <div className="mb-6">
+            <p className="text-sm text-diamond-gold">إدارة الأجهزة</p>
+            <h2 className="admin-gradient-text mt-1 font-heading text-xl font-bold">
+              إضافة جهاز جديد
+            </h2>
+          </div>
+          <form onSubmit={addStation} className="grid gap-4 sm:grid-cols-2">
+            <label className="grid gap-2 text-sm font-medium text-text-muted">
+              اسم الجهاز
+              <Input
                 value={stationName}
                 onChange={(e) => setStationName(e.target.value)}
                 placeholder="مثلاً: PlayStation 1"
                 required
-                style={{ padding: 12 }}
               />
+            </label>
 
-              <label>نوع الجهاز</label>
-
-              <select
+            <label className="grid gap-2 text-sm font-medium text-text-muted">
+              نوع الجهاز
+              <Select
                 value={stationType}
                 onChange={(e) =>
                   setStationType(e.target.value as Station["type"])
                 }
-                style={{ padding: 12 }}
               >
                 <option value="playstation">PlayStation</option>
                 <option value="pubg">PUBG Mobile</option>
                 <option value="other">أخرى</option>
-              </select>
+              </Select>
+            </label>
 
-              <label>سعر الساعة بالليرة السورية</label>
-
-              <input
+            <label className="grid gap-2 text-sm font-medium text-text-muted sm:col-span-2">
+              سعر الساعة بالليرة السورية
+              <Input
                 type="number"
                 min="0"
                 step="1"
@@ -562,73 +587,85 @@ export default function AdminPage() {
                 onChange={(e) => setHourlyRate(e.target.value)}
                 placeholder="مثلاً: 10000"
                 required
-                style={{ padding: 12 }}
               />
+            </label>
 
-              <button
-                type="submit"
-                disabled={saving}
-                style={{ padding: 14, cursor: "pointer" }}
-              >
+            <div className="sm:col-span-2 sm:flex sm:justify-end">
+              <Button type="submit" disabled={saving} className="w-full sm:w-auto">
                 {saving ? "جاري الإضافة..." : "إضافة الجهاز"}
-              </button>
-            </form>
-          </section>
-
-          <hr />
-        </>
+              </Button>
+            </div>
+          </form>
+        </Card>
       )}
 
-      <section style={{ marginTop: 25 }}>
-        <h2>أجهزة الصالة ({stations.length})</h2>
+      <section>
+        <div className="mb-4 flex items-end justify-between gap-3">
+          <div>
+            <p className="text-sm text-text-muted">الأجهزة والحالة التشغيلية</p>
+            <h2 className="admin-gradient-text mt-1 font-heading text-xl font-bold">
+              أجهزة الصالة
+            </h2>
+          </div>
+          <Badge variant="neutral">{stations.length} جهاز</Badge>
+        </div>
 
         {stations.length === 0 ? (
-          <p>ما في أجهزة مضافة حالياً.</p>
+          <EmptyState
+            title="ما في أجهزة مضافة حالياً."
+            description="ستظهر أجهزة الصالة هنا بعد إضافتها."
+          />
         ) : (
-          <div style={{ display: "grid", gap: 15 }}>
+          <div className="grid gap-4 xl:grid-cols-2">
             {stations.map((station) => {
               const bookingInfo = getStationBookingInfo(station.id);
 
               return (
-                <article
+                <Card
                   key={station.id}
-                  style={{
-                    border: "1px solid #888",
-                    borderRadius: 10,
-                    padding: 16,
-                    display: "grid",
-                    gap: 10,
-                  }}
+                  className={`admin-device-card admin-device-card-${station.status} grid gap-4`}
                 >
-                  <h3>{station.name}</h3>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-heading text-lg font-bold text-foreground">
+                        {station.name}
+                      </h3>
+                      <p className="mt-1 text-sm text-text-muted">
+                        {typeLabel(station.type)}
+                      </p>
+                    </div>
+                    <Badge
+                      variant={
+                        station.status === "available"
+                          ? "available"
+                          : station.status === "in_use"
+                            ? "danger"
+                            : "reserved"
+                      }
+                    >
+                      {statusLabel(station.status)}
+                    </Badge>
+                  </div>
 
-                  <p>النوع: {typeLabel(station.type)}</p>
-
-                  <p>
-                    سعر الساعة:{" "}
-                    {Number(station.hourly_rate).toLocaleString("en-US")} ل.س
-                  </p>
-
-                  <p>
-                    حالة الجهاز:{" "}
-                    <strong>{statusLabel(station.status)}</strong>
-                  </p>
+                  <div className="grid grid-cols-2 gap-3 rounded-xl bg-white/5 p-4">
+                    <p className="text-sm text-text-muted">سعر الساعة</p>
+                    <p className="text-end font-semibold text-diamond-gold">
+                      {Number(station.hourly_rate).toLocaleString("en-US")} ل.س
+                    </p>
+                  </div>
 
                   {bookingInfo && (
                     <div
+                      className="rounded-lg border px-4 py-3"
                       style={{
-                        padding: 14,
-                        borderRadius: 8,
                         background: bookingInfo.background,
                         color: bookingInfo.color,
-                        border: `1px solid ${bookingInfo.color}`,
+                        borderColor: bookingInfo.color,
                       }}
                     >
-                      <strong>{bookingInfo.label}</strong>
-
-                      <p style={{ marginBottom: 0 }}>
-                        موعد الحجز:{" "}
-                        {getBookingTime(bookingInfo.booking.start_at)}
+                      <Badge variant="reserved">{bookingInfo.label}</Badge>
+                      <p className="mt-2 text-sm">
+                        موعد الحجز: {getBookingTime(bookingInfo.booking.start_at)}
                         {" — "}
                         {getBookingTime(bookingInfo.booking.end_at)}
                       </p>
@@ -636,50 +673,45 @@ export default function AdminPage() {
                   )}
 
                   {!bookingInfo && (
-                    <p
-                      style={{
-                        color: "#15803d",
-                        fontWeight: "bold",
-                      }}
-                    >
+                    <p className="text-sm font-semibold text-status-available">
                       لا يوجد حجز قادم لهذا الجهاز اليوم.
                     </p>
                   )}
 
                   {canManageStations && (
-                    <>
-                      <label>تغيير حالة الجهاز</label>
-
-                      <select
-                        value={station.status}
-                        onChange={(e) =>
-                          changeStatus(
-                            station.id,
-                            e.target.value as StationStatus
-                          )
-                        }
-                        style={{ padding: 10 }}
-                      >
-                        <option value="available">متاح</option>
-                        <option value="in_use">قيد الاستخدام</option>
-                        <option value="maintenance">صيانة</option>
-                      </select>
-
-                      <button
+                    <div className="grid gap-3 border-t border-white/10 pt-4 sm:grid-cols-[1fr_auto] sm:items-end">
+                      <label className="grid gap-2 text-sm text-text-muted">
+                        تغيير حالة الجهاز
+                        <Select
+                          value={station.status}
+                          onChange={(e) =>
+                            changeStatus(
+                              station.id,
+                              e.target.value as StationStatus
+                            )
+                          }
+                        >
+                          <option value="available">متاح</option>
+                          <option value="in_use">قيد الاستخدام</option>
+                          <option value="maintenance">صيانة</option>
+                        </Select>
+                      </label>
+                      <Button
                         type="button"
+                        variant="danger"
                         onClick={() => deleteStation(station.id)}
-                        style={{ padding: 10, cursor: "pointer" }}
+                        className="w-full sm:w-auto"
                       >
                         حذف الجهاز
-                      </button>
-                    </>
+                      </Button>
+                    </div>
                   )}
-                </article>
+                </Card>
               );
             })}
           </div>
         )}
       </section>
-    </main>
+    </AppShell>
   );
 }

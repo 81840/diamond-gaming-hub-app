@@ -1,102 +1,60 @@
 import Link from "next/link";
+import { DiamondLogo } from "@/components/ui/diamond-logo";
 
 export default function Home() {
   return (
-    <main dir="rtl" className="min-h-screen overflow-hidden bg-[#090A12] text-white">
-      <header className="flex flex-wrap items-center justify-between gap-5 border-b border-[#393044] bg-[#10111D] px-6 py-5 md:px-12">
-        <div>
-          <h1 className="text-3xl font-black tracking-[3px] text-[#F5C451]">
+    <main
+      dir="rtl"
+      className="admin-shell admin-safe-bottom flex min-h-screen flex-col px-5 py-8 text-foreground sm:px-8 sm:py-12"
+    >
+      <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center py-14 text-center sm:py-20">
+        <div className="mb-7 flex flex-col items-center">
+          <DiamondLogo className="h-auto w-28 drop-shadow-[0_0_18px_rgba(212,164,49,0.3)] sm:w-32" />
+          <h1 className="admin-gradient-text mt-4 text-3xl font-extrabold tracking-[0.16em] sm:text-4xl">
             DIAMOND
           </h1>
-          <p className="mt-1 text-xs tracking-[5px] text-purple-300">
+          <p className="mt-2 text-xs tracking-[0.5em] text-text-muted sm:text-sm">
             GAMING HUB
           </p>
         </div>
 
-        <Link
-          href="/login"
-          className="rounded-xl border border-[#65539A] px-5 py-3 text-sm font-bold text-purple-200 transition hover:bg-purple-900/30"
-        >
-          دخول الإدارة
-        </Link>
-      </header>
-
-      <section className="mx-auto flex max-w-6xl flex-col items-center px-6 py-20 text-center md:py-28">
-        <div className="mb-6 rounded-full border border-[#8061B5] bg-purple-950/40 px-5 py-2 text-sm text-purple-200">
-          مرحباً بك في عالم DIAMOND
-        </div>
-
-        <h2 className="max-w-4xl text-4xl font-black leading-tight md:text-6xl">
-          عِش تجربة اللعب
-          <span className="block bg-gradient-to-l from-[#FFE08A] via-[#F5C451] to-purple-400 bg-clip-text text-transparent">
-            بطريقة مختلفة
-          </span>
-        </h2>
-
-        <p className="mt-7 max-w-2xl text-base leading-8 text-gray-300 md:text-lg">
-          احجز جهازك بسهولة، تابع حجوزاتك، واجمع نقاط الولاء مع كل تجربة لعب
-          في DIAMOND GAMING HUB.
+        <p className="max-w-xl text-lg leading-8 text-text-muted sm:text-xl">
+          مساحة تجمعك بتجربة اللعب.
         </p>
 
-        <div className="mt-10 flex w-full max-w-xl flex-col justify-center gap-4 sm:flex-row">
-          <Link
-            href="/customer/register"
-            className="rounded-xl bg-gradient-to-l from-[#F5B82E] to-[#FFE08A] px-8 py-4 font-black text-[#241A2C] shadow-lg shadow-yellow-500/10 transition hover:scale-105"
-          >
-            إنشاء حساب جديد
-          </Link>
-
-          <Link
-            href="/customer/login"
-            className="rounded-xl border border-purple-400 bg-purple-950/40 px-8 py-4 font-bold text-white transition hover:bg-purple-900/60"
-          >
-            تسجيل دخول الزبائن
-          </Link>
-        </div>
-
-        <div className="mt-20 grid w-full grid-cols-1 gap-5 text-right sm:grid-cols-3">
-          <div className="rounded-2xl border border-[#34304B] bg-[#151625] p-7">
-            <div className="text-3xl">🎮</div>
-            <h3 className="mt-4 text-xl font-black text-[#F5C451]">
-              حجز الأجهزة
-            </h3>
-            <p className="mt-3 text-sm leading-7 text-gray-400">
-              اختر جهازك والموعد المناسب واحجز جلستك بسهولة.
+        <div className="mt-10 grid w-full max-w-3xl gap-5 sm:grid-cols-2">
+          <article className="admin-panel flex flex-col items-center text-center">
+            <h2 className="admin-gradient-text text-2xl font-bold">
+              الموظفون
+            </h2>
+            <p className="mt-3 text-sm leading-7 text-text-muted">
+              الدخول إلى لوحة الإدارة.
             </p>
-          </div>
+            <Link
+              href="/login"
+              className="admin-button admin-button-primary mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-xl px-5 py-3 font-bold"
+            >
+              دخول الموظفين
+            </Link>
+          </article>
 
-          <div className="rounded-2xl border border-[#34304B] bg-[#151625] p-7">
-            <div className="text-3xl">⭐</div>
-            <h3 className="mt-4 text-xl font-black text-purple-300">
-              نقاط الولاء
-            </h3>
-            <p className="mt-3 text-sm leading-7 text-gray-400">
-              تابع نقاطك ومكافآتك من حسابك الشخصي.
+          <article className="admin-panel flex flex-col items-center text-center">
+            <h2 className="admin-gradient-text text-2xl font-bold">الزبائن</h2>
+            <p className="mt-3 text-sm leading-7 text-text-muted">
+              الدخول إلى حسابك.
             </p>
-          </div>
-
-          <div className="rounded-2xl border border-[#34304B] bg-[#151625] p-7">
-            <div className="text-3xl">📅</div>
-            <h3 className="mt-4 text-xl font-black text-sky-300">
-              متابعة حجوزاتك
-            </h3>
-            <p className="mt-3 text-sm leading-7 text-gray-400">
-              اعرف مواعيد حجوزاتك وحالتها في أي وقت.
-            </p>
-          </div>
+            <Link
+              href="/customer/login"
+              className="admin-button admin-button-primary mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-xl px-5 py-3 font-bold"
+            >
+              دخول الزبائن
+            </Link>
+          </article>
         </div>
       </section>
 
-      <footer className="border-t border-[#34304B] px-6 py-8 text-center">
-        <p className="font-black tracking-[3px] text-[#F5C451]">
-          DIAMOND GAMING HUB
-        </p>
-        <p className="mt-3 text-xs text-gray-500">
-          PLAY • COMPETE • WIN
-        </p>
-        <p className="mt-5 text-xs text-gray-600">
-          © 2026 DIAMOND GAMING HUB
-        </p>
+      <footer className="border-t border-diamond-gold/20 pt-5 text-center text-xs text-text-muted">
+        DIAMOND GAMING HUB
       </footer>
     </main>
   );

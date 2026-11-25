@@ -3,6 +3,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 
 type StaffRole = "admin" | "cashier";
 
@@ -234,8 +239,10 @@ export default function UsersPage() {
 
   if (checking) {
     return (
-      <main dir="rtl" style={{ padding: 30 }}>
-        جارٍ التحقق من الصلاحيات...
+      <main dir="rtl" className="admin-shell admin-safe-bottom min-h-screen px-4 py-10 text-foreground">
+        <div className="admin-panel mx-auto max-w-6xl text-center text-text-muted">
+          جارٍ التحقق من الصلاحيات...
+        </div>
       </main>
     );
   }
@@ -243,317 +250,230 @@ export default function UsersPage() {
   return (
     <main
       dir="rtl"
-      style={{
-        maxWidth: 900,
-        margin: "auto",
-        padding: 24,
-        minHeight: "100vh",
-      }}
+      className="admin-shell admin-safe-bottom min-h-screen px-4 py-6 text-foreground sm:px-7 lg:px-10 lg:py-10"
     >
-      <button
-        type="button"
-        onClick={() => router.push("/admin")}
-        style={{
-          padding: 10,
-          cursor: "pointer",
-          borderRadius: 8,
-        }}
-      >
-        العودة إلى لوحة الإدارة
-      </button>
+      <div className="mx-auto max-w-6xl">
+        <header className="mb-8 border-b border-diamond-gold/20 pb-6">
+          <p className="admin-gradient-text mb-2 text-xs font-bold tracking-[0.18em]">
+            DIAMOND GAMING HUB
+          </p>
+          <h1 className="admin-gradient-text text-3xl font-bold sm:text-4xl">
+            إدارة حسابات الموظفين
+          </h1>
+          <p className="mt-3 leading-7 text-text-muted">
+            إنشاء حسابات الموظفين، متابعة حساباتهم، وتغيير كلمات المرور
+            وتعطيل الحسابات أو تفعيلها.
+          </p>
+        </header>
 
-      <h1 style={{ marginTop: 25 }}>إدارة حسابات الموظفين</h1>
-
-      <p style={{ color: "#777" }}>
-        إنشاء حسابات الموظفين، متابعة حساباتهم، وتغيير كلمات المرور
-        وتعطيل الحسابات أو تفعيلها.
-      </p>
-
-      {error && (
-        <p
-          style={{
-            color: "#991b1b",
-            background: "#fee2e2",
-            padding: 12,
-            borderRadius: 8,
-          }}
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => router.push("/admin")}
+          className="mb-6"
         >
-          {error}
-        </p>
-      )}
+          العودة إلى لوحة الإدارة
+        </Button>
 
-      {success && (
-        <p
-          style={{
-            color: "#166534",
-            background: "#dcfce7",
-            padding: 12,
-            borderRadius: 8,
-          }}
-        >
-          {success}
-        </p>
-      )}
+        {error && (
+          <p className="mb-4 break-words rounded-xl border border-status-danger/30 bg-status-danger/10 p-4 text-status-danger">
+            {error}
+          </p>
+        )}
 
-      <section
-        style={{
-          marginTop: 25,
-          padding: 20,
-          border: "1px solid #ccc",
-          borderRadius: 12,
-        }}
-      >
-        <h2>إنشاء حساب موظف جديد</h2>
+        {success && (
+          <p className="mb-4 rounded-xl border border-status-available/30 bg-status-available/10 p-4 text-status-available">
+            {success}
+          </p>
+        )}
 
-        <form
-          onSubmit={handleCreateUser}
-          style={{ display: "grid", gap: 12, marginTop: 15 }}
-        >
-          <label>الاسم الكامل</label>
-          <input
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            required
-            maxLength={100}
-            placeholder="اسم الموظف"
-            style={{ padding: 12, borderRadius: 6 }}
-          />
+        <Card className="mb-7">
+          <h2 className="admin-gradient-text text-xl font-bold">
+            إنشاء حساب موظف جديد
+          </h2>
 
-          <label>البريد الإلكتروني</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            placeholder="employee@example.com"
-            style={{ padding: 12, borderRadius: 6 }}
-          />
+          <form onSubmit={handleCreateUser} className="mt-5 grid gap-4 sm:grid-cols-2">
+            <label className="grid gap-2 text-sm font-medium text-text-muted">
+              الاسم الكامل
+              <Input
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                required
+                maxLength={100}
+                placeholder="اسم الموظف"
+              />
+            </label>
 
-          <label>كلمة المرور</label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            minLength={8}
-            maxLength={128}
-            placeholder="8 أحرف على الأقل"
-            style={{ padding: 12, borderRadius: 6 }}
-          />
+            <label className="grid gap-2 text-sm font-medium text-text-muted">
+              البريد الإلكتروني
+              <Input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                placeholder="employee@example.com"
+              />
+            </label>
 
-          <label>صلاحية الحساب</label>
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value as StaffRole)}
-            style={{ padding: 12, borderRadius: 6 }}
-          >
-            <option value="cashier">كاشير</option>
-            <option value="admin">أدمن</option>
-          </select>
+            <label className="grid gap-2 text-sm font-medium text-text-muted">
+              كلمة المرور
+              <Input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={8}
+                maxLength={128}
+                placeholder="8 أحرف على الأقل"
+              />
+            </label>
 
-          <button
-            type="submit"
-            disabled={loading}
-            style={{
-              padding: 14,
-              background: "#166534",
-              color: "white",
-              border: "none",
-              borderRadius: 8,
-              cursor: loading ? "wait" : "pointer",
-              fontWeight: "bold",
-            }}
-          >
-            {loading ? "جارٍ إنشاء الحساب..." : "إنشاء حساب الموظف"}
-          </button>
-        </form>
-      </section>
-
-      <section
-        style={{
-          marginTop: 30,
-          padding: 20,
-          border: "1px solid #ccc",
-          borderRadius: 12,
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 10,
-          }}
-        >
-          <h2>قائمة الموظفين</h2>
-
-          <button
-            type="button"
-            onClick={loadStaff}
-            disabled={staffLoading}
-            style={{ padding: 10, cursor: "pointer" }}
-          >
-            {staffLoading ? "جارٍ التحديث..." : "تحديث القائمة"}
-          </button>
-        </div>
-
-        {staffLoading ? (
-          <p>جارٍ تحميل الموظفين...</p>
-        ) : staff.length === 0 ? (
-          <p style={{ color: "#777" }}>لا يوجد موظفون مسجلون حالياً.</p>
-        ) : (
-          <div style={{ display: "grid", gap: 12, marginTop: 15 }}>
-            {staff.map((member) => (
-              <article
-                key={member.id}
-                style={{
-                  border: "1px solid #ddd",
-                  borderRadius: 10,
-                  padding: 15,
-                  background: member.is_banned ? "#fff7ed" : "transparent",
-                }}
+            <label className="grid gap-2 text-sm font-medium text-text-muted">
+              صلاحية الحساب
+              <Select
+                value={role}
+                onChange={(e) => setRole(e.target.value as StaffRole)}
               >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    flexWrap: "wrap",
-                    gap: 12,
-                  }}
+                <option value="cashier">كاشير</option>
+                <option value="admin">أدمن</option>
+              </Select>
+            </label>
+
+            <Button
+              type="submit"
+              disabled={loading}
+              className="min-h-12 w-full sm:col-span-2"
+            >
+              {loading ? "جارٍ إنشاء الحساب..." : "إنشاء حساب الموظف"}
+            </Button>
+          </form>
+        </Card>
+
+        <Card>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="admin-gradient-text text-xl font-bold">
+              قائمة الموظفين
+            </h2>
+
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={loadStaff}
+              disabled={staffLoading}
+            >
+              {staffLoading ? "جارٍ التحديث..." : "تحديث القائمة"}
+            </Button>
+          </div>
+
+          {staffLoading ? (
+            <p className="py-5 text-center text-text-muted">
+              جارٍ تحميل الموظفين...
+            </p>
+          ) : staff.length === 0 ? (
+            <p className="admin-empty-state p-5 text-center text-text-muted">
+              لا يوجد موظفون مسجلون حالياً.
+            </p>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {staff.map((member) => (
+                <article
+                  key={member.id}
+                  className={`admin-panel grid gap-4 border ${
+                    member.is_banned
+                      ? "border-status-danger/40"
+                      : "border-diamond-gold/20"
+                  }`}
                 >
-                  <div>
-                    <h3 style={{ margin: "0 0 8px" }}>
-                      {member.full_name}
-                    </h3>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="break-words text-lg font-bold text-foreground">
+                        {member.full_name}
+                      </h3>
+                      <p className="mt-1 break-all text-sm text-text-muted">
+                        {member.email || "لا يوجد بريد إلكتروني"}
+                      </p>
+                    </div>
 
-                    <p style={{ margin: "5px 0", color: "#666" }}>
-                      {member.email || "لا يوجد بريد إلكتروني"}
-                    </p>
-
-                    <p style={{ margin: "5px 0" }}>
-                      الصلاحية:{" "}
-                      <strong>
-                        {member.role === "admin" ? "أدمن" : "كاشير"}
-                      </strong>
-                    </p>
-
-                    <p style={{ margin: "5px 0" }}>
-                      الحالة:{" "}
-                      <strong
-                        style={{
-                          color: member.is_banned ? "#b45309" : "#15803d",
-                        }}
-                      >
-                        {member.is_banned ? "معطّل" : "نشط"}
-                      </strong>
-                    </p>
-
-                    <p style={{ margin: "5px 0", color: "#777" }}>
-                      تاريخ الإنشاء:{" "}
-                      {new Date(member.created_at).toLocaleDateString(
-                        "ar-SY"
-                      )}
-                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Badge variant="gold">
+                        الصلاحية: {member.role === "admin" ? "أدمن" : "كاشير"}
+                      </Badge>
+                      <Badge variant={member.is_banned ? "danger" : "available"}>
+                        الحالة: {member.is_banned ? "معطّل" : "نشط"}
+                      </Badge>
+                    </div>
                   </div>
 
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    <button
+                  <p className="text-sm text-text-muted">
+                    تاريخ الإنشاء:{" "}
+                    {new Date(member.created_at).toLocaleDateString("ar-SY")}
+                  </p>
+
+                  <div className="flex flex-wrap gap-2">
+                    <Button
                       type="button"
+                      variant="secondary"
                       onClick={() => {
                         setSelectedUser(member.id);
                         setNewPassword("");
                         setError("");
                         setSuccess("");
                       }}
-                      style={{
-                        padding: 9,
-                        borderRadius: 7,
-                        cursor: "pointer",
-                      }}
                     >
                       تغيير كلمة المرور
-                    </button>
+                    </Button>
 
-                    <button
+                    <Button
                       type="button"
+                      variant={member.is_banned ? "primary" : "danger"}
                       onClick={() => handleStatusChange(member)}
-                      style={{
-                        padding: 9,
-                        borderRadius: 7,
-                        cursor: "pointer",
-                        color: "white",
-                        background: member.is_banned ? "#166534" : "#b91c1c",
-                        border: "none",
-                      }}
                     >
                       {member.is_banned ? "تفعيل الحساب" : "تعطيل الحساب"}
-                    </button>
+                    </Button>
                   </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {selectedUser && (
-        <section
-          style={{
-            marginTop: 25,
-            padding: 20,
-            border: "1px solid #1d4ed8",
-            borderRadius: 12,
-          }}
-        >
-          <h2>تغيير كلمة مرور الموظف</h2>
-
-          <form
-            onSubmit={handleChangePassword}
-            style={{ display: "grid", gap: 12, marginTop: 15 }}
-          >
-            <input
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              required
-              minLength={8}
-              maxLength={128}
-              placeholder="كلمة المرور الجديدة"
-              style={{ padding: 12, borderRadius: 6 }}
-            />
-
-            <div style={{ display: "flex", gap: 10 }}>
-              <button
-                type="submit"
-                disabled={passwordLoading}
-                style={{
-                  padding: 12,
-                  background: "#1d4ed8",
-                  color: "white",
-                  border: "none",
-                  borderRadius: 8,
-                  cursor: "pointer",
-                }}
-              >
-                {passwordLoading ? "جارٍ الحفظ..." : "حفظ كلمة المرور"}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedUser("");
-                  setNewPassword("");
-                }}
-                style={{ padding: 12, cursor: "pointer" }}
-              >
-                إلغاء
-              </button>
+                </article>
+              ))}
             </div>
-          </form>
-        </section>
-      )}
+          )}
+        </Card>
+
+        {selectedUser && (
+          <Card className="mt-6">
+            <h2 className="admin-gradient-text text-xl font-bold">
+              تغيير كلمة مرور الموظف
+            </h2>
+
+            <form onSubmit={handleChangePassword} className="mt-4 grid gap-4">
+              <Input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+                minLength={8}
+                maxLength={128}
+                placeholder="كلمة المرور الجديدة"
+              />
+
+              <div className="flex flex-wrap gap-3">
+                <Button type="submit" disabled={passwordLoading}>
+                  {passwordLoading ? "جارٍ الحفظ..." : "حفظ كلمة المرور"}
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    setSelectedUser("");
+                    setNewPassword("");
+                  }}
+                >
+                  إلغاء
+                </Button>
+              </div>
+            </form>
+          </Card>
+        )}
+      </div>
     </main>
   );
 }

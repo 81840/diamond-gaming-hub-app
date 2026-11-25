@@ -3,19 +3,355 @@
 
 :root {
   color-scheme: dark;
-  --background: #090A12;
-  --foreground: #ffffff;
-  --diamond-gold: #F5C451;
-  --diamond-purple: #A78BFA;
-  --diamond-blue: #38BDF8;
-  --diamond-green: #34D399;
+  --background: #0A0A0B;
+  --foreground: #F5F1E6;
+  --surface: #141416;
+  --surface-raised: #1B1B1E;
+  --diamond-gold: #D4AF37;
+  --text-muted: #A7A29A;
+  --status-available: #22C55E;
+  --status-danger: #EF4444;
+  --status-reserved: #EAB308;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-diamond-gold: var(--diamond-gold);
+  --color-text-muted: var(--text-muted);
+  --color-status-available: var(--status-available);
+  --color-status-danger: var(--status-danger);
+  --color-status-reserved: var(--status-reserved);
   --font-sans: Arial, Helvetica, sans-serif;
+  --font-heading: Tahoma, Arial, Helvetica, sans-serif;
   --font-mono: monospace;
+}
+
+.admin-shell {
+  --g1: #f6e27a;
+  --g2: #d4a431;
+  --g3: #8a6414;
+  --bk: #07070a;
+  --card: rgba(255, 255, 255, 0.05);
+  --line: rgba(212, 164, 49, 0.3);
+  --tx: #f5f2ea;
+  --mu: #a9a395;
+  --ok: #3ddc97;
+  --busy: #ff6b6b;
+  --res: #f5b942;
+  --background: var(--bk);
+  --foreground: var(--tx);
+  --surface: var(--card);
+  --surface-raised: rgba(255, 255, 255, 0.07);
+  --diamond-gold: var(--g2);
+  --text-muted: var(--mu);
+  --status-available: var(--ok);
+  --status-danger: var(--busy);
+  --status-reserved: var(--res);
+  --font-sans: Tajawal, Cairo, "Segoe UI", Tahoma, system-ui, sans-serif;
+  --font-heading: Tajawal, Cairo, "Segoe UI", Tahoma, system-ui, sans-serif;
+  min-height: 100vh;
+  color: var(--tx);
+  color-scheme: dark;
+  background: radial-gradient(ellipse at 50% 15%, #221a08, #07070a 68%);
+  background-attachment: fixed;
+  font-family: Tajawal, Cairo, "Segoe UI", Tahoma, system-ui, sans-serif;
+}
+
+.admin-shell .font-heading {
+  font-family: Tajawal, Cairo, "Segoe UI", Tahoma, system-ui, sans-serif;
+}
+
+.admin-shell .admin-panel {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 12px;
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.08),
+    rgba(255, 255, 255, 0.02)
+  );
+  backdrop-filter: blur(10px);
+  box-shadow: 0 20px 60px #000a, 0 0 40px rgba(212, 164, 49, 0.08);
+}
+
+.admin-shell .admin-stat-card {
+  border-radius: 12px;
+  padding: 9px;
+  background: var(--card);
+  box-shadow: none;
+}
+
+.admin-shell .admin-device-card {
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.admin-shell .admin-device-card-available {
+  border-color: var(--ok);
+  box-shadow: 0 0 18px -8px var(--ok);
+}
+
+.admin-shell .admin-device-card-in_use {
+  border-color: var(--busy);
+  box-shadow: 0 0 18px -8px var(--busy);
+}
+
+.admin-shell .admin-device-card-maintenance {
+  border-color: var(--res);
+  box-shadow: 0 0 18px -8px var(--res);
+}
+
+.admin-shell .admin-gradient-text {
+  background: linear-gradient(100deg, #8a6414, #f6e27a, #d4a431, #f6e27a);
+  background-clip: text;
+  color: transparent;
+}
+
+.admin-shell .admin-button {
+  border-radius: 12px;
+  font-weight: 700;
+}
+
+.admin-shell .admin-button-primary {
+  border: 1px solid transparent;
+  color: #1a1204;
+  background: linear-gradient(135deg, var(--g1), var(--g2) 55%, var(--g3));
+}
+
+.admin-shell .admin-button-primary:hover,
+.admin-shell .admin-button-primary:focus-visible {
+  box-shadow: 0 0 22px rgba(212, 164, 49, 0.36);
+}
+
+.admin-shell .admin-button-secondary {
+  border: 1px solid var(--line);
+  color: var(--tx);
+  background: var(--card);
+}
+
+.admin-shell .admin-button-danger {
+  border: 1px solid rgba(255, 107, 107, 0.5);
+  color: var(--busy);
+  background: rgba(255, 107, 107, 0.1);
+}
+
+.admin-shell .admin-button-ghost {
+  border: 1px solid transparent;
+  color: var(--tx);
+  background: transparent;
+}
+
+.admin-shell .admin-button-ghost:hover,
+.admin-shell .admin-button-secondary:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.admin-shell .admin-badge {
+  border-radius: 99px;
+}
+
+.admin-shell .admin-badge-neutral {
+  border: 1px dotted var(--g2);
+  color: var(--mu);
+  background: rgba(212, 164, 49, 0.07);
+}
+
+.admin-shell .admin-badge-available {
+  border-color: var(--ok);
+  color: var(--ok);
+  background: rgba(61, 220, 151, 0.08);
+}
+
+.admin-shell .admin-badge-danger {
+  border-color: var(--busy);
+  color: var(--busy);
+  background: rgba(255, 107, 107, 0.08);
+}
+
+.admin-shell .admin-badge-reserved {
+  border-color: var(--res);
+  color: var(--res);
+  background: rgba(245, 185, 66, 0.08);
+}
+
+.admin-shell .admin-badge-gold {
+  border: 1px dotted var(--g2);
+  color: var(--g1);
+  background: rgba(212, 164, 49, 0.07);
+}
+
+.admin-shell .admin-input {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--tx);
+  background: rgba(255, 255, 255, 0.07);
+  font-family: inherit;
+}
+
+.admin-shell .admin-input:focus {
+  border-color: var(--g1);
+  outline: 2px solid rgba(246, 226, 122, 0.18);
+  outline-offset: 1px;
+}
+
+.admin-shell :focus-visible {
+  outline: 2px solid var(--g1);
+  outline-offset: 3px;
+}
+
+.admin-shell.admin-safe-bottom {
+  padding-bottom: 2.5rem;
+  padding-bottom: calc(2.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.admin-shell .admin-table-wrap {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.admin-shell .admin-table th {
+  color: var(--g1);
+  background: rgba(212, 164, 49, 0.08);
+}
+
+.admin-shell .admin-table th,
+.admin-shell .admin-table td {
+  border-bottom: 1px solid rgba(212, 164, 49, 0.16);
+  padding: 0.75rem 1rem;
+}
+
+.admin-shell .admin-empty-state {
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.admin-shell .admin-modal {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #0e0c07;
+}
+
+.admin-shell .admin-progress {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.admin-shell .admin-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--g3), var(--g1));
+}
+
+.admin-shell .admin-icon-box {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.admin-shell .admin-icon-box svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--g1);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.admin-shell .admin-brand-logo {
+  width: 54px;
+  height: auto;
+  filter: drop-shadow(0 0 7px rgba(212, 164, 49, 0.28));
+}
+
+.admin-shell .admin-brand-name {
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+
+.admin-shell .admin-brand-subtitle {
+  color: var(--mu);
+  letter-spacing: 0.5em;
+}
+
+.admin-shell .admin-mobile-nav {
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.admin-shell .admin-mobile-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.admin-shell .admin-nav-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.admin-shell .admin-nav-icon {
+  width: 34px;
+  height: 34px;
+}
+
+.admin-shell .admin-nav-mobile-label {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .admin-shell .admin-mobile-nav .admin-nav-item {
+    width: 4.8rem;
+    min-width: 4.8rem;
+    min-height: 0;
+    flex: 0 0 4.8rem;
+    flex-direction: column;
+    gap: 0.35rem;
+    justify-content: center;
+    padding: 0.45rem 0.25rem;
+    text-align: center;
+  }
+
+  .admin-shell .admin-nav-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .admin-shell .admin-nav-desktop-label {
+    display: none;
+  }
+
+  .admin-shell .admin-nav-mobile-label {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 0.65rem;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-shell *,
+  .admin-shell *::before,
+  .admin-shell *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 html {

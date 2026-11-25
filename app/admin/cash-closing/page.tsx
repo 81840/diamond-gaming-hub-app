@@ -4,6 +4,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 type Closing = {
   id: string;
@@ -67,12 +69,12 @@ function StatCard({
   value: number;
 }) {
   return (
-    <div className="rounded-xl border border-gray-700 bg-gray-900 p-4">
-      <p className="mb-2 text-sm text-gray-400">{title}</p>
-      <p className="text-xl font-bold text-white">
+    <Card className="admin-stat-card">
+      <p className="mb-2 text-sm text-text-muted">{title}</p>
+      <p className="admin-gradient-text text-xl font-bold">
         {formatMoney(value)}
       </p>
-    </div>
+    </Card>
   );
 }
 
@@ -247,7 +249,7 @@ export default function CashClosingPage() {
     return (
       <main
         dir="rtl"
-        className="min-h-screen bg-gray-950 p-8 text-center text-white"
+        className="admin-shell admin-safe-bottom min-h-screen p-8 text-center text-foreground"
       >
         جاري تحميل بيانات الصندوق...
       </main>
@@ -257,37 +259,41 @@ export default function CashClosingPage() {
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-gray-950 p-4 text-white md:p-8"
+      className="admin-shell admin-safe-bottom min-h-screen px-4 py-6 text-foreground sm:px-7 lg:px-10 lg:py-10"
     >
-      <div className="mx-auto max-w-5xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="mx-auto max-w-6xl space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-diamond-gold/20 pb-6">
           <div>
-            <h1 className="text-2xl font-bold">
+            <p className="admin-gradient-text mb-2 text-xs font-bold tracking-[0.18em]">
+              DIAMOND GAMING HUB
+            </p>
+            <h1 className="admin-gradient-text text-2xl font-bold sm:text-3xl">
               إغلاق الصندوق اليومي
             </h1>
-            <p className="mt-2 text-sm text-gray-400">
+            <p className="mt-2 text-sm text-text-muted">
               التاريخ: {businessDate}
             </p>
           </div>
 
-          <button
+          <Button
+            type="button"
+            variant="secondary"
             onClick={() => router.push("/admin")}
-            className="rounded-lg bg-gray-800 px-4 py-2 hover:bg-gray-700"
           >
             العودة للوحة الإدارة
-          </button>
+          </Button>
         </div>
 
         {error && (
-          <div className="rounded-lg border border-red-700 bg-red-950 p-4 text-red-200">
+          <div className="rounded-xl border border-status-danger/30 bg-status-danger/10 p-4 text-status-danger">
             {error}
           </div>
         )}
 
         {closing && (
-          <div className="rounded-xl border border-green-700 bg-green-950 p-4 text-green-200">
+          <div className="rounded-xl border border-status-available/30 bg-status-available/10 p-4 text-status-available">
             تم إغلاق صندوق هذا اليوم مسبقاً.
-            <p className="mt-2 text-sm">
+            <p className="mt-2 text-sm text-text-muted">
               وقت آخر تحديث للإغلاق:{" "}
               {closing.closed_at
                 ? new Date(closing.closed_at).toLocaleString("ar-SY", {
@@ -307,31 +313,33 @@ export default function CashClosingPage() {
           <StatCard title="إجمالي المصروفات" value={totalExpenses} />
         </section>
 
-        <section className="rounded-xl border border-gray-700 bg-gray-900 p-5">
-          <h2 className="mb-4 text-lg font-bold">ملخص الصندوق</h2>
+        <section className="admin-panel">
+          <h2 className="admin-gradient-text mb-4 text-lg font-bold">
+            ملخص الصندوق
+          </h2>
 
-          <div className="flex items-center justify-between border-b border-gray-700 py-3">
-            <span className="text-gray-300">إجمالي المبيعات</span>
+          <div className="flex items-center justify-between border-b border-diamond-gold/15 py-3">
+            <span className="text-text-muted">إجمالي المبيعات</span>
             <strong>{formatMoney(totalSales)}</strong>
           </div>
 
-          <div className="flex items-center justify-between border-b border-gray-700 py-3">
-            <span className="text-gray-300">إجمالي المصروفات</span>
-            <strong className="text-red-400">
+          <div className="flex items-center justify-between border-b border-diamond-gold/15 py-3">
+            <span className="text-text-muted">إجمالي المصروفات</span>
+            <strong className="text-status-danger">
               - {formatMoney(totalExpenses)}
             </strong>
           </div>
 
-          <div className="flex items-center justify-between py-4">
+          <div className="flex items-center justify-between gap-4 py-4">
             <span className="font-bold">الصافي بعد المصروفات</span>
-            <strong className="text-2xl text-green-400">
+            <strong className="admin-gradient-text text-2xl font-extrabold">
               {formatMoney(netTotal)}
             </strong>
           </div>
         </section>
 
-        <section className="rounded-xl border border-gray-700 bg-gray-900 p-5">
-          <label className="mb-2 block font-semibold">
+        <section className="admin-panel">
+          <label className="mb-2 block font-semibold text-text-muted">
             ملاحظات الإغلاق (اختياري)
           </label>
 
@@ -340,35 +348,38 @@ export default function CashClosingPage() {
             onChange={(e) => setNotes(e.target.value)}
             placeholder="اكتب أي ملاحظات عن الصندوق..."
             rows={3}
-            className="w-full rounded-lg border border-gray-700 bg-gray-950 p-3 text-white outline-none focus:border-blue-500"
+            className="admin-input w-full rounded-[10px] border p-3 outline-none"
           />
 
-          <button
+          <Button
+            type="button"
             onClick={closeCashRegister}
             disabled={saving}
-            className="mt-4 w-full rounded-lg bg-blue-600 px-5 py-3 font-bold hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-4 min-h-14 w-full text-base disabled:cursor-not-allowed"
           >
             {saving
               ? "جاري الحفظ..."
               : closing
                 ? "تحديث إغلاق الصندوق"
                 : "تأكيد إغلاق الصندوق"}
-          </button>
+          </Button>
 
-          <p className="mt-3 text-xs text-gray-400">
+          <p className="mt-3 text-xs text-text-muted">
             {closing
               ? "يمكنك تحديث الإغلاق عند إضافة فواتير أو مصروفات جديدة."
               : "سيتم حفظ تقرير إغلاق اليوم، ويمكن تحديثه لاحقاً عند الحاجة."}
           </p>
         </section>
 
-        <button
+        <Button
+          type="button"
+          variant="secondary"
           onClick={loadData}
           disabled={loading}
-          className="w-full rounded-lg bg-gray-800 px-5 py-3 font-semibold hover:bg-gray-700 disabled:opacity-50"
+          className="min-h-12 w-full disabled:opacity-50"
         >
           تحديث البيانات
-        </button>
+        </Button>
       </div>
     </main>
   );

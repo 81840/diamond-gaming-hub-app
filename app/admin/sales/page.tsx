@@ -4,6 +4,10 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Table } from "@/components/ui/table";
 
 type Sale = {
   id: string;
@@ -308,31 +312,18 @@ export default function SalesPage() {
 
   function renderPaymentBreakdown(list: Sale[]) {
     return (
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))",
-          gap: 12,
-          marginTop: 12,
-        }}
-      >
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {paymentMethods.map((method) => (
-          <article
-            key={method.key}
-            style={{
-              border: "1px solid #888",
-              borderRadius: 10,
-              padding: 14,
-            }}
-          >
-            <strong>{method.label}</strong>
-            <h3>{formatMoney(paymentTotal(list, method.key))}</h3>
-            <small>
-              عدد الفواتير: {
-                list.filter((sale) => sale.payment_method === method.key).length
-              }
+          <Card key={method.key} className="admin-stat-card">
+            <p className="text-sm text-text-muted">{method.label}</p>
+            <h3 className="admin-gradient-text mt-2 text-xl font-bold">
+              {formatMoney(paymentTotal(list, method.key))}
+            </h3>
+            <small className="mt-2 block text-text-muted">
+              عدد الفواتير:{" "}
+              {list.filter((sale) => sale.payment_method === method.key).length}
             </small>
-          </article>
+          </Card>
         ))}
       </div>
     );
@@ -357,20 +348,20 @@ export default function SalesPage() {
         {items.length === 0 ? (
           <p>لا توجد تفاصيل أصناف مسجلة لهذه الفاتورة.</p>
         ) : (
-          <div style={{ display: "grid", gap: 8 }}>
+          <div className="grid gap-2">
             {items.map((item) => (
               <div
                 key={item.id}
-                style={{
-                  padding: 10,
-                  border: "1px solid #ccc",
-                  borderRadius: 8,
-                }}
+                className="rounded-xl border border-diamond-gold/15 bg-white/5 p-3"
               >
-                <strong>{item.product_name}</strong>
-                <p>الكمية: {item.quantity}</p>
-                <p>سعر القطعة: {formatMoney(item.unit_price)}</p>
-                <p>الإجمالي: {formatMoney(item.subtotal)}</p>
+                <strong className="text-foreground">{item.product_name}</strong>
+                <p className="mt-1 text-sm text-text-muted">الكمية: {item.quantity}</p>
+                <p className="text-sm text-text-muted">
+                  سعر القطعة: {formatMoney(item.unit_price)}
+                </p>
+                <p className="text-sm text-diamond-gold">
+                  الإجمالي: {formatMoney(item.subtotal)}
+                </p>
               </div>
             ))}
           </div>
@@ -381,33 +372,39 @@ export default function SalesPage() {
 
   function renderSaleCard(sale: Sale, index: number, prefix: string) {
     return (
-      <article
-        key={sale.id}
-        style={{
-          border: "1px solid #888",
-          borderRadius: 12,
-          padding: 16,
-          display: "grid",
-          gap: 8,
-        }}
-      >
-        <h3>{prefix} #{index + 1}</h3>
-        <p><strong>نوع الفاتورة:</strong> {getSaleType(sale)}</p>
-
-        {renderSaleDetails(sale)}
-
-        <p>المبلغ: {formatMoney(sale.total_amount)}</p>
-        <p>طريقة الدفع: <strong>{paymentLabel(sale.payment_method)}</strong></p>
-        <p>التاريخ: {formatDate(sale.created_at)}</p>
-        <p>رقم الفاتورة: {sale.id.slice(0, 8)}</p>
-      </article>
+      <tr key={sale.id}>
+        <td>
+          <strong>{prefix} #{index + 1}</strong>
+          <p className="mt-1 text-xs text-text-muted">
+            #{sale.id.slice(0, 8)}
+          </p>
+        </td>
+        <td>
+          <Badge variant={sale.session_id ? "gold" : "neutral"}>
+            {getSaleType(sale)}
+          </Badge>
+          <div className="mt-2 grid gap-1 text-sm text-text-muted">
+            {renderSaleDetails(sale)}
+          </div>
+        </td>
+        <td className="font-bold text-diamond-gold">
+          {formatMoney(sale.total_amount)}
+        </td>
+        <td>{paymentLabel(sale.payment_method)}</td>
+        <td>{formatDate(sale.created_at)}</td>
+      </tr>
     );
   }
 
   if (loading) {
     return (
-      <main dir="rtl" style={{ padding: 30 }}>
-        جاري تحميل التقارير المالية...
+      <main
+        dir="rtl"
+        className="admin-shell admin-safe-bottom min-h-screen px-4 py-10 text-foreground sm:px-7"
+      >
+        <div className="admin-panel mx-auto max-w-6xl text-center text-text-muted">
+          جاري تحميل التقارير المالية...
+        </div>
       </main>
     );
   }
@@ -415,180 +412,232 @@ export default function SalesPage() {
   return (
     <main
       dir="rtl"
-      style={{
-        minHeight: "100vh",
-        padding: 24,
-        maxWidth: 1200,
-        margin: "auto",
-      }}
+      className="admin-shell admin-safe-bottom min-h-screen px-4 pb-10 pt-6 text-foreground sm:px-7 lg:px-10 lg:py-10"
     >
-      <header style={{ marginBottom: 25 }}>
-        <h1>DIAMOND GAMING HUB</h1>
-        <h2>التقارير المالية وسجل المبيعات</h2>
-        <p>متابعة إيرادات الصالة اليومية والشهرية وطرق الدفع</p>
-
-        <button
-          type="button"
-          onClick={refreshSales}
-          disabled={refreshing}
-          style={{
-            padding: 12,
-            marginTop: 12,
-            cursor: "pointer",
-            borderRadius: 8,
-          }}
-        >
-          {refreshing ? "جاري التحديث..." : "تحديث التقارير"}
-        </button>
-      </header>
-
-      <nav
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 10,
-          marginBottom: 25,
-        }}
-      >
-        <button onClick={() => router.push("/admin")}>الرئيسية</button>
-        <button onClick={() => router.push("/admin/sessions")}>الجلسات</button>
-        <button onClick={() => router.push("/admin/pos")}>الكاشير والبيع</button>
-        <button onClick={() => router.push("/admin/products")}>المخزون</button>
-      </nav>
-
-      {error && (
-        <p style={{ color: "red", marginBottom: 20 }}>{error}</p>
-      )}
-
-      <section style={{ marginBottom: 30 }}>
-        <h2>ملخص الإيرادات الموحد</h2>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))",
-            gap: 15,
-            marginTop: 15,
-          }}
-        >
-          <article style={{ border: "1px solid #888", borderRadius: 12, padding: 20 }}>
-            <h3>إيرادات اليوم</h3>
-            <h2>{formatMoney(todayRevenue)}</h2>
-            <p>عدد الفواتير: {todaySales.length}</p>
-          </article>
-
-          <article style={{ border: "1px solid #888", borderRadius: 12, padding: 20 }}>
-            <h3>إيرادات الشهر الحالي</h3>
-            <h2>{formatMoney(monthRevenue)}</h2>
-            <p>عدد الفواتير: {monthSales.length}</p>
-          </article>
-
-          <article style={{ border: "1px solid #888", borderRadius: 12, padding: 20 }}>
-            <h3>إجمالي الإيرادات</h3>
-            <h2>{formatMoney(totalRevenue)}</h2>
-            <p>إجمالي الفواتير: {sales.length}</p>
-          </article>
-        </div>
-      </section>
-
-      <hr />
-
-      <section style={{ marginTop: 25, marginBottom: 30 }}>
-        <h2>تفصيل الإيرادات حسب طريقة الدفع - اليوم</h2>
-        {renderPaymentBreakdown(todaySales)}
-
-        <h2 style={{ marginTop: 25 }}>تفصيل الإيرادات حسب طريقة الدفع - الشهر</h2>
-        {renderPaymentBreakdown(monthSales)}
-
-        <h2 style={{ marginTop: 25 }}>تفصيل الإيرادات حسب طريقة الدفع - الإجمالي</h2>
-        {renderPaymentBreakdown(sales)}
-      </section>
-
-      <hr />
-
-      <section style={{ marginTop: 25, marginBottom: 30 }}>
-        <h2>تفصيل الإيرادات حسب المصدر</h2>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))",
-            gap: 15,
-            marginTop: 15,
-          }}
-        >
-          <article style={{ border: "1px solid #888", borderRadius: 12, padding: 20 }}>
-            <h3>إيرادات جلسات اللعب</h3>
-            <h2>{formatMoney(sumSales(sessionSales))}</h2>
-            <p>عدد الفواتير: {sessionSales.length}</p>
-          </article>
-
-          <article style={{ border: "1px solid #888", borderRadius: 12, padding: 20 }}>
-            <h3>إيرادات بيع المنتجات</h3>
-            <h2>{formatMoney(sumSales(productSales))}</h2>
-            <p>عدد الفواتير: {productSales.length}</p>
-          </article>
-        </div>
-      </section>
-
-      <hr />
-
-      <section style={{ marginTop: 25, marginBottom: 30 }}>
-        <h2>تفصيل إيرادات اليوم</h2>
-        <p>جلسات اللعب: {formatMoney(todaySessionRevenue)}</p>
-        <p>بيع المنتجات: {formatMoney(todayProductRevenue)}</p>
-        <p><strong>الإجمالي: {formatMoney(todayRevenue)}</strong></p>
-
-        <h2 style={{ marginTop: 20 }}>تفصيل إيرادات الشهر</h2>
-        <p>جلسات اللعب: {formatMoney(monthSessionRevenue)}</p>
-        <p>بيع المنتجات: {formatMoney(monthProductRevenue)}</p>
-        <p><strong>الإجمالي: {formatMoney(monthRevenue)}</strong></p>
-      </section>
-
-      <hr />
-
-      <section style={{ marginTop: 25 }}>
-        <h2>فواتير اليوم ({todaySales.length})</h2>
-
-        {todaySales.length === 0 ? (
-          <p>لا توجد فواتير اليوم.</p>
-        ) : (
-          <div style={{ display: "grid", gap: 12 }}>
-            {todaySales.map((sale, index) =>
-              renderSaleCard(sale, index, "فاتورة اليوم")
-            )}
+      <div className="mx-auto max-w-7xl">
+        <header className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-diamond-gold/20 pb-6">
+          <div>
+            <p className="admin-gradient-text mb-2 text-xs font-bold tracking-[0.18em]">
+              DIAMOND GAMING HUB
+            </p>
+            <h1 className="admin-gradient-text text-3xl font-bold sm:text-4xl">
+              التقارير المالية وسجل المبيعات
+            </h1>
+            <p className="mt-3 leading-7 text-text-muted">
+              متابعة إيرادات الصالة اليومية والشهرية وطرق الدفع
+            </p>
           </div>
+
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={refreshSales}
+            disabled={refreshing}
+          >
+            {refreshing ? "جاري التحديث..." : "تحديث التقارير"}
+          </Button>
+        </header>
+
+        <nav className="mb-7 flex flex-wrap gap-3">
+          <Button type="button" variant="secondary" onClick={() => router.push("/admin")}>
+            الرئيسية
+          </Button>
+          <Button type="button" variant="secondary" onClick={() => router.push("/admin/sessions")}>
+            الجلسات
+          </Button>
+          <Button type="button" variant="secondary" onClick={() => router.push("/admin/pos")}>
+            الكاشير والبيع
+          </Button>
+          <Button type="button" variant="secondary" onClick={() => router.push("/admin/products")}>
+            المخزون
+          </Button>
+        </nav>
+
+        {error && (
+          <p className="mb-5 rounded-xl border border-status-danger/30 bg-status-danger/10 px-4 py-3 text-status-danger">
+            {error}
+          </p>
         )}
-      </section>
 
-      <hr />
+        <section className="mb-8">
+          <h2 className="admin-gradient-text text-2xl font-bold">
+            ملخص الإيرادات الموحد
+          </h2>
 
-      <section style={{ marginTop: 25 }}>
-        <h2>جميع الفواتير ({sales.length})</h2>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <Card className="admin-stat-card">
+              <p className="text-sm text-text-muted">إيرادات اليوم</p>
+              <h3 className="admin-gradient-text mt-2 text-2xl font-extrabold">
+                {formatMoney(todayRevenue)}
+              </h3>
+              <p className="mt-2 text-sm text-text-muted">
+                عدد الفواتير: {todaySales.length}
+              </p>
+            </Card>
 
-        {sales.length === 0 ? (
-          <p>لا توجد فواتير مسجلة حتى الآن.</p>
-        ) : (
-          <div style={{ display: "grid", gap: 12 }}>
-            {sales.map((sale, index) =>
-              renderSaleCard(sale, index, "فاتورة")
-            )}
+            <Card className="admin-stat-card">
+              <p className="text-sm text-text-muted">إيرادات الشهر الحالي</p>
+              <h3 className="admin-gradient-text mt-2 text-2xl font-extrabold">
+                {formatMoney(monthRevenue)}
+              </h3>
+              <p className="mt-2 text-sm text-text-muted">
+                عدد الفواتير: {monthSales.length}
+              </p>
+            </Card>
+
+            <Card className="admin-stat-card">
+              <p className="text-sm text-text-muted">إجمالي الإيرادات</p>
+              <h3 className="admin-gradient-text mt-2 text-2xl font-extrabold">
+                {formatMoney(totalRevenue)}
+              </h3>
+              <p className="mt-2 text-sm text-text-muted">
+                إجمالي الفواتير: {sales.length}
+              </p>
+            </Card>
           </div>
-        )}
-      </section>
+        </section>
 
-      <button
-        type="button"
-        onClick={() => router.push("/admin")}
-        style={{
-          padding: 13,
-          marginTop: 25,
-          cursor: "pointer",
-          borderRadius: 8,
-        }}
-      >
-        العودة إلى لوحة الإدارة
-      </button>
+        <section className="mb-8 border-t border-diamond-gold/15 pt-6">
+          <h2 className="admin-gradient-text text-xl font-bold">
+            تفصيل الإيرادات حسب طريقة الدفع - اليوم
+          </h2>
+          {renderPaymentBreakdown(todaySales)}
+
+          <h2 className="mt-7 text-xl font-bold text-foreground">
+            تفصيل الإيرادات حسب طريقة الدفع - الشهر
+          </h2>
+          {renderPaymentBreakdown(monthSales)}
+
+          <h2 className="mt-7 text-xl font-bold text-foreground">
+            تفصيل الإيرادات حسب طريقة الدفع - الإجمالي
+          </h2>
+          {renderPaymentBreakdown(sales)}
+        </section>
+
+        <section className="mb-8 border-t border-diamond-gold/15 pt-6">
+          <h2 className="admin-gradient-text text-xl font-bold">
+            تفصيل الإيرادات حسب المصدر
+          </h2>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Card className="admin-stat-card">
+              <p className="text-sm text-text-muted">إيرادات جلسات اللعب</p>
+              <h3 className="admin-gradient-text mt-2 text-2xl font-extrabold">
+                {formatMoney(sumSales(sessionSales))}
+              </h3>
+              <p className="mt-2 text-sm text-text-muted">
+                عدد الفواتير: {sessionSales.length}
+              </p>
+            </Card>
+
+            <Card className="admin-stat-card">
+              <p className="text-sm text-text-muted">إيرادات بيع المنتجات</p>
+              <h3 className="admin-gradient-text mt-2 text-2xl font-extrabold">
+                {formatMoney(sumSales(productSales))}
+              </h3>
+              <p className="mt-2 text-sm text-text-muted">
+                عدد الفواتير: {productSales.length}
+              </p>
+            </Card>
+          </div>
+        </section>
+
+        <section className="mb-8 grid gap-4 border-t border-diamond-gold/15 pt-6 md:grid-cols-2">
+          <Card>
+            <h2 className="admin-gradient-text mb-4 text-xl font-bold">
+              تفصيل إيرادات اليوم
+            </h2>
+            <p className="text-text-muted">
+              جلسات اللعب: {formatMoney(todaySessionRevenue)}
+            </p>
+            <p className="mt-1 text-text-muted">
+              بيع المنتجات: {formatMoney(todayProductRevenue)}
+            </p>
+            <p className="mt-3 border-t border-diamond-gold/15 pt-3 font-bold text-diamond-gold">
+              الإجمالي: {formatMoney(todayRevenue)}
+            </p>
+          </Card>
+
+          <Card>
+            <h2 className="admin-gradient-text mb-4 text-xl font-bold">
+              تفصيل إيرادات الشهر
+            </h2>
+            <p className="text-text-muted">
+              جلسات اللعب: {formatMoney(monthSessionRevenue)}
+            </p>
+            <p className="mt-1 text-text-muted">
+              بيع المنتجات: {formatMoney(monthProductRevenue)}
+            </p>
+            <p className="mt-3 border-t border-diamond-gold/15 pt-3 font-bold text-diamond-gold">
+              الإجمالي: {formatMoney(monthRevenue)}
+            </p>
+          </Card>
+        </section>
+
+        <section className="mb-8 border-t border-diamond-gold/15 pt-6">
+          <div className="mb-4 flex items-end justify-between gap-3">
+            <h2 className="admin-gradient-text text-xl font-bold">
+              فواتير اليوم ({todaySales.length})
+            </h2>
+            <Badge variant="gold">اليوم</Badge>
+          </div>
+
+          {todaySales.length === 0 ? (
+            <Card className="text-center text-text-muted">
+              لا توجد فواتير اليوم.
+            </Card>
+          ) : (
+            <Table>
+              <thead>
+                <tr>
+                  <th>الفاتورة</th>
+                  <th>النوع والتفاصيل</th>
+                  <th>المبلغ</th>
+                  <th>طريقة الدفع</th>
+                  <th>التاريخ</th>
+                </tr>
+              </thead>
+              <tbody>
+                {todaySales.map((sale, index) =>
+                  renderSaleCard(sale, index, "فاتورة اليوم")
+                )}
+              </tbody>
+            </Table>
+          )}
+        </section>
+
+        <section className="mb-8 border-t border-diamond-gold/15 pt-6">
+          <div className="mb-4 flex items-end justify-between gap-3">
+            <h2 className="admin-gradient-text text-xl font-bold">
+              جميع الفواتير ({sales.length})
+            </h2>
+            <Badge variant="neutral">كل الفترات</Badge>
+          </div>
+
+          {sales.length === 0 ? (
+            <Card className="text-center text-text-muted">
+              لا توجد فواتير مسجلة حتى الآن.
+            </Card>
+          ) : (
+            <Table>
+              <thead>
+                <tr>
+                  <th>الفاتورة</th>
+                  <th>النوع والتفاصيل</th>
+                  <th>المبلغ</th>
+                  <th>طريقة الدفع</th>
+                  <th>التاريخ</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sales.map((sale, index) =>
+                  renderSaleCard(sale, index, "فاتورة")
+                )}
+              </tbody>
+            </Table>
+          )}
+        </section>
+      </div>
     </main>
   );
 }

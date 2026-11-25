@@ -4,6 +4,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Table } from "@/components/ui/table";
 
 type Product = {
   id: string;
@@ -256,8 +262,13 @@ export default function ProductsPage() {
 
   if (loading) {
     return (
-      <main dir="rtl" style={{ padding: 30 }}>
-        جاري تحميل المنتجات...
+      <main
+        dir="rtl"
+        className="admin-shell admin-safe-bottom min-h-screen px-4 py-10 text-foreground sm:px-7"
+      >
+        <div className="admin-panel mx-auto max-w-6xl text-center text-text-muted">
+          جاري تحميل المنتجات...
+        </div>
       </main>
     );
   }
@@ -265,271 +276,393 @@ export default function ProductsPage() {
   return (
     <main
       dir="rtl"
-      style={{
-        minHeight: "100vh",
-        padding: 24,
-        maxWidth: 1100,
-        margin: "auto",
-      }}
+      className="admin-shell admin-safe-bottom min-h-screen px-4 pb-10 pt-6 text-foreground sm:px-7 lg:px-10 lg:py-10"
     >
-      <header style={{ marginBottom: 25 }}>
-        <h1>DIAMOND GAMING HUB</h1>
-        <h2>إدارة المنتجات والمخزون</h2>
-        <p>إضافة وتعديل المنتجات ومراقبة المخزون</p>
-      </header>
+      <div className="mx-auto max-w-7xl">
+        <header className="mb-8 border-b border-diamond-gold/20 pb-6">
+          <p className="admin-gradient-text mb-2 text-xs font-bold tracking-[0.18em]">
+            DIAMOND GAMING HUB
+          </p>
+          <h1 className="admin-gradient-text text-3xl font-bold sm:text-4xl">
+            إدارة المنتجات والمخزون
+          </h1>
+          <p className="mt-3 leading-7 text-text-muted">
+            إضافة وتعديل المنتجات ومراقبة المخزون
+          </p>
+        </header>
 
-      {error && (
-        <p style={{ color: "red", marginBottom: 15 }}>
-          {error}
-        </p>
-      )}
-
-      {success && (
-        <p style={{ color: "green", marginBottom: 15 }}>
-          {success}
-        </p>
-      )}
-
-      <section
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-          gap: 15,
-          marginBottom: 30,
-        }}
-      >
-        <article
-          style={{
-            border: "1px solid #888",
-            borderRadius: 10,
-            padding: 18,
-          }}
-        >
-          <h3>المنتجات النشطة</h3>
-          <h2>{totalProducts}</h2>
-        </article>
-
-        <article
-          style={{
-            border: "1px solid #888",
-            borderRadius: 10,
-            padding: 18,
-          }}
-        >
-          <h3>قيمة المخزون بسعر الشراء</h3>
-          <h2>{formatMoney(totalStockValue)}</h2>
-        </article>
-      </section>
-
-      {canManage && (
-        <section style={{ marginBottom: 35 }}>
-          <h2>
-            {editingId
-              ? "تعديل بيانات المنتج"
-              : "إضافة منتج جديد"}
-          </h2>
-
-          <form
-            onSubmit={saveProduct}
-            style={{
-              display: "grid",
-              gap: 12,
-              maxWidth: 550,
-            }}
-          >
-            <label>اسم المنتج</label>
-            <input
-              value={form.name}
-              onChange={(e) => updateForm("name", e.target.value)}
-              placeholder="مثلاً: متة"
-              required
-              style={{ padding: 12 }}
-            />
-
-            <label>التصنيف</label>
-            <select
-              value={form.category}
-              onChange={(e) => updateForm("category", e.target.value)}
-              style={{ padding: 12 }}
-            >
-              <option value="مشروبات">مشروبات</option>
-              <option value="ساخنة">مشروبات ساخنة</option>
-              <option value="مأكولات">مأكولات وسناكات</option>
-              <option value="أخرى">أخرى</option>
-            </select>
-
-            <label>رمز المنتج (اختياري)</label>
-            <input
-              value={form.sku}
-              onChange={(e) => updateForm("sku", e.target.value)}
-              placeholder="DRINK001"
-              style={{ padding: 12 }}
-            />
-
-            <label>سعر الشراء بالليرة السورية</label>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={form.purchasePrice}
-              onChange={(e) =>
-                updateForm("purchasePrice", e.target.value)
-              }
-              required
-              style={{ padding: 12 }}
-            />
-
-            <label>سعر البيع بالليرة السورية</label>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={form.sellingPrice}
-              onChange={(e) =>
-                updateForm("sellingPrice", e.target.value)
-              }
-              required
-              style={{ padding: 12 }}
-            />
-
-            <label>الكمية الموجودة بالمخزون</label>
-            <input
-              type="number"
-              min="0"
-              step="1"
-              value={form.stockQuantity}
-              onChange={(e) =>
-                updateForm("stockQuantity", e.target.value)
-              }
-              required
-              style={{ padding: 12 }}
-            />
-
-            <button
-              type="submit"
-              disabled={saving}
-              style={{ padding: 14, cursor: "pointer" }}
-            >
-              {saving
-                ? "جاري الحفظ..."
-                : editingId
-                  ? "حفظ التعديلات"
-                  : "إضافة المنتج"}
-            </button>
-
-            {editingId && (
-              <button
-                type="button"
-                onClick={resetForm}
-                disabled={saving}
-                style={{ padding: 12, cursor: "pointer" }}
-              >
-                إلغاء التعديل
-              </button>
-            )}
-          </form>
-        </section>
-      )}
-
-      <hr />
-
-      <section style={{ marginTop: 25 }}>
-        <h2>جميع المنتجات ({products.length})</h2>
-
-        {products.length === 0 ? (
-          <p>لا توجد منتجات حالياً.</p>
-        ) : (
-          <div style={{ display: "grid", gap: 14 }}>
-            {products.map((product) => (
-              <article
-                key={product.id}
-                style={{
-                  border: "1px solid #888",
-                  borderRadius: 10,
-                  padding: 16,
-                  display: "grid",
-                  gap: 8,
-                }}
-              >
-                <h3>{product.name}</h3>
-
-                <p>
-                  التصنيف: {product.category || "غير محدد"}
-                </p>
-
-                <p>
-                  رمز المنتج: {product.sku || "لا يوجد"}
-                </p>
-
-                <p>
-                  سعر الشراء: {formatMoney(product.purchase_price)}
-                </p>
-
-                <p>
-                  سعر البيع: {formatMoney(product.selling_price)}
-                </p>
-
-                <p>
-                  الكمية المتوفرة: {product.stock_quantity}
-                </p>
-
-                <p>
-                  الربح المتوقع للقطعة:{" "}
-                  {formatMoney(
-                    Number(product.selling_price) -
-                      Number(product.purchase_price)
-                  )}
-                </p>
-
-                <p>
-                  الحالة: {product.is_active ? "نشط" : "متوقف"}
-                </p>
-
-                {canManage && product.is_active && (
-                  <div
-                    style={{
-                      display: "flex",
-                      flexWrap: "wrap",
-                      gap: 10,
-                      marginTop: 8,
-                    }}
-                  >
-                    <button
-                      type="button"
-                      disabled={saving}
-                      onClick={() => startEditing(product)}
-                      style={{ padding: 12, cursor: "pointer" }}
-                    >
-                      تعديل المنتج
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={saving}
-                      onClick={() => deactivateProduct(product)}
-                      style={{ padding: 12, cursor: "pointer" }}
-                    >
-                      إيقاف المنتج
-                    </button>
-                  </div>
-                )}
-              </article>
-            ))}
-          </div>
+        {error && (
+          <p className="mb-5 rounded-xl border border-status-danger/30 bg-status-danger/10 px-4 py-3 text-status-danger">
+            {error}
+          </p>
         )}
-      </section>
 
-      <button
-        type="button"
-        onClick={() => router.push("/admin")}
-        style={{
-          padding: 13,
-          marginTop: 25,
-          cursor: "pointer",
-        }}
-      >
-        العودة إلى لوحة الإدارة
-      </button>
+        {success && (
+          <p className="mb-5 rounded-xl border border-status-available/30 bg-status-available/10 px-4 py-3 text-status-available">
+            {success}
+          </p>
+        )}
+
+        <section className="mb-8 grid gap-4 sm:grid-cols-2">
+          <Card className="admin-stat-card">
+            <p className="text-sm text-text-muted">المنتجات النشطة</p>
+            <h2 className="admin-gradient-text mt-2 text-3xl font-extrabold tabular-nums">
+              {totalProducts}
+            </h2>
+          </Card>
+
+          <Card className="admin-stat-card">
+            <p className="text-sm text-text-muted">قيمة المخزون بسعر الشراء</p>
+            <h2 className="admin-gradient-text mt-2 text-2xl font-extrabold">
+              {formatMoney(totalStockValue)}
+            </h2>
+          </Card>
+        </section>
+
+        {canManage && (
+          <section
+            className={
+              editingId
+                ? "fixed inset-0 z-40 overflow-y-auto bg-black/70 p-4 backdrop-blur-sm"
+                : "mb-8"
+            }
+          >
+            <div
+              className={
+                editingId
+                  ? "admin-modal mx-auto mt-5 w-full max-w-3xl p-5 sm:mt-10 sm:p-7"
+                  : "admin-panel"
+              }
+            >
+              <div className="mb-5">
+                <p className="text-sm text-diamond-gold">
+                  {editingId ? "إدارة المخزون" : "إضافة إلى المخزون"}
+                </p>
+                <h2 className="admin-gradient-text mt-1 text-xl font-bold">
+                  {editingId ? "تعديل بيانات المنتج" : "إضافة منتج جديد"}
+                </h2>
+              </div>
+
+              <form onSubmit={saveProduct} className="grid gap-4 sm:grid-cols-2">
+                <label className="grid gap-2 text-sm font-medium text-text-muted">
+                  اسم المنتج
+                  <Input
+                    value={form.name}
+                    onChange={(e) => updateForm("name", e.target.value)}
+                    placeholder="مثلاً: متة"
+                    required
+                  />
+                </label>
+
+                <label className="grid gap-2 text-sm font-medium text-text-muted">
+                  التصنيف
+                  <Select
+                    value={form.category}
+                    onChange={(e) => updateForm("category", e.target.value)}
+                  >
+                    <option value="مشروبات">مشروبات</option>
+                    <option value="ساخنة">مشروبات ساخنة</option>
+                    <option value="مأكولات">مأكولات وسناكات</option>
+                    <option value="أخرى">أخرى</option>
+                  </Select>
+                </label>
+
+                <label className="grid gap-2 text-sm font-medium text-text-muted">
+                  رمز المنتج (اختياري)
+                  <Input
+                    value={form.sku}
+                    onChange={(e) => updateForm("sku", e.target.value)}
+                    placeholder="DRINK001"
+                  />
+                </label>
+
+                <label className="grid gap-2 text-sm font-medium text-text-muted">
+                  سعر الشراء بالليرة السورية
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={form.purchasePrice}
+                    onChange={(e) =>
+                      updateForm("purchasePrice", e.target.value)
+                    }
+                    required
+                  />
+                </label>
+
+                <label className="grid gap-2 text-sm font-medium text-text-muted">
+                  سعر البيع بالليرة السورية
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={form.sellingPrice}
+                    onChange={(e) =>
+                      updateForm("sellingPrice", e.target.value)
+                    }
+                    required
+                  />
+                </label>
+
+                <label className="grid gap-2 text-sm font-medium text-text-muted">
+                  الكمية الموجودة بالمخزون
+                  <Input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={form.stockQuantity}
+                    onChange={(e) =>
+                      updateForm("stockQuantity", e.target.value)
+                    }
+                    required
+                  />
+                </label>
+
+                <div className="flex flex-wrap gap-3 sm:col-span-2 sm:justify-end">
+                  <Button
+                    type="submit"
+                    disabled={saving}
+                    className="w-full sm:w-auto"
+                  >
+                    {saving
+                      ? "جاري الحفظ..."
+                      : editingId
+                        ? "حفظ التعديلات"
+                        : "إضافة المنتج"}
+                  </Button>
+
+                  {editingId && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={resetForm}
+                      disabled={saving}
+                      className="w-full sm:w-auto"
+                    >
+                      إلغاء التعديل
+                    </Button>
+                  )}
+                </div>
+              </form>
+            </div>
+          </section>
+        )}
+
+        <section className="mt-8">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <h2 className="admin-gradient-text text-2xl font-bold">
+              جميع المنتجات ({products.length})
+            </h2>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => router.push("/admin")}
+              className="min-h-11"
+            >
+              العودة إلى لوحة الإدارة
+            </Button>
+          </div>
+
+          {products.length === 0 ? (
+            <Card className="text-center text-text-muted">
+              لا توجد منتجات حالياً.
+            </Card>
+          ) : (
+            <>
+              <div className="hidden md:block">
+                <Table className="min-w-[900px]">
+                  <thead>
+                    <tr>
+                      <th>المنتج</th>
+                      <th>التصنيف والرمز</th>
+                      <th>سعر الشراء</th>
+                      <th>سعر البيع</th>
+                      <th>الكمية والحالة</th>
+                      <th>الإجراءات</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {products.map((product) => (
+                      <tr
+                        key={product.id}
+                        className={
+                          product.is_active && product.stock_quantity <= 5
+                            ? "!bg-status-reserved/5"
+                            : ""
+                        }
+                      >
+                        <td>
+                          <strong className="text-foreground">
+                            {product.name}
+                          </strong>
+                          <p className="mt-1 text-xs text-text-muted">
+                            ربح القطعة:{" "}
+                            {formatMoney(
+                              Number(product.selling_price) -
+                                Number(product.purchase_price)
+                            )}
+                          </p>
+                        </td>
+                        <td>
+                          {product.category || "غير محدد"}
+                          <p className="mt-1 text-xs text-text-muted">
+                            {product.sku || "لا يوجد"}
+                          </p>
+                        </td>
+                        <td>{formatMoney(product.purchase_price)}</td>
+                        <td className="font-semibold text-diamond-gold">
+                          {formatMoney(product.selling_price)}
+                        </td>
+                        <td>
+                          <div className="flex flex-wrap gap-2">
+                            <Badge
+                              variant={
+                                product.stock_quantity === 0
+                                  ? "danger"
+                                  : product.stock_quantity <= 5
+                                    ? "reserved"
+                                    : "neutral"
+                              }
+                            >
+                              {product.stock_quantity === 0
+                                ? "نفد المخزون"
+                                : product.stock_quantity <= 5
+                                  ? `مخزون منخفض: ${product.stock_quantity}`
+                                  : `الكمية: ${product.stock_quantity}`}
+                            </Badge>
+                            <Badge
+                              variant={
+                                product.is_active ? "available" : "neutral"
+                              }
+                            >
+                              {product.is_active ? "نشط" : "متوقف"}
+                            </Badge>
+                          </div>
+                        </td>
+                        <td>
+                          {canManage && product.is_active && (
+                            <div className="flex flex-wrap gap-2">
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                disabled={saving}
+                                onClick={() => startEditing(product)}
+                                className="min-h-11 px-3 py-2"
+                              >
+                                تعديل
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="danger"
+                                disabled={saving}
+                                onClick={() => deactivateProduct(product)}
+                                className="min-h-11 px-3 py-2"
+                              >
+                                إيقاف
+                              </Button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </div>
+
+              <div className="grid gap-3 md:hidden">
+                {products.map((product) => (
+                  <Card
+                    key={product.id}
+                    className={
+                      product.is_active && product.stock_quantity <= 5
+                        ? "!border-status-reserved/60"
+                        : ""
+                    }
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h3 className="font-bold text-foreground">
+                          {product.name}
+                        </h3>
+                        <p className="mt-1 text-sm text-text-muted">
+                          {product.category || "غير محدد"} ·{" "}
+                          {product.sku || "لا يوجد"}
+                        </p>
+                      </div>
+                      <Badge variant={product.is_active ? "available" : "neutral"}>
+                        {product.is_active ? "نشط" : "متوقف"}
+                      </Badge>
+                    </div>
+
+                    <div className="my-4 grid grid-cols-2 gap-3 text-sm">
+                      <p className="text-text-muted">
+                        سعر الشراء
+                        <strong className="mt-1 block text-foreground">
+                          {formatMoney(product.purchase_price)}
+                        </strong>
+                      </p>
+                      <p className="text-text-muted">
+                        سعر البيع
+                        <strong className="mt-1 block text-diamond-gold">
+                          {formatMoney(product.selling_price)}
+                        </strong>
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-diamond-gold/15 pt-3">
+                      <Badge
+                        variant={
+                          product.stock_quantity === 0
+                            ? "danger"
+                            : product.stock_quantity <= 5
+                              ? "reserved"
+                              : "neutral"
+                        }
+                      >
+                        {product.stock_quantity === 0
+                          ? "نفد المخزون"
+                          : product.stock_quantity <= 5
+                            ? `مخزون منخفض: ${product.stock_quantity}`
+                            : `الكمية: ${product.stock_quantity}`}
+                      </Badge>
+                      <span className="text-xs text-text-muted">
+                        ربح القطعة:{" "}
+                        {formatMoney(
+                          Number(product.selling_price) -
+                            Number(product.purchase_price)
+                        )}
+                      </span>
+                    </div>
+
+                    {canManage && product.is_active && (
+                      <div className="mt-4 grid grid-cols-2 gap-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          disabled={saving}
+                          onClick={() => startEditing(product)}
+                          className="min-h-11 px-2"
+                        >
+                          تعديل المنتج
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="danger"
+                          disabled={saving}
+                          onClick={() => deactivateProduct(product)}
+                          className="min-h-11 px-2"
+                        >
+                          إيقاف المنتج
+                        </Button>
+                      </div>
+                    )}
+                  </Card>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+      </div>
     </main>
   );
 }
