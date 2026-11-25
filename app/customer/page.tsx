@@ -4,6 +4,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import {
+  parseLoyaltySettings,
+  type LoyaltySettings,
+} from "@/lib/loyalty-settings";
 import { Button } from "@/components/ui/button";
 import { DiamondLogo } from "@/components/ui/diamond-logo";
 import { Input } from "@/components/ui/input";
@@ -108,15 +112,19 @@ export default function CustomerDashboard() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [stations, setStations] = useState<Station[]>([]);
   const [menuProducts, setMenuProducts] = useState<MenuProduct[]>([]);
+  const [loyaltySettings, setLoyaltySettings] =
+    useState<LoyaltySettings | null>(null);
   const [loyaltyTransactions, setLoyaltyTransactions] = useState<
     LoyaltyTransaction[]
   >([]);
 
   const [loading, setLoading] = useState(true);
   const [menuLoading, setMenuLoading] = useState(true);
+  const [loyaltySettingsLoading, setLoyaltySettingsLoading] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [pageError, setPageError] = useState("");
   const [menuError, setMenuError] = useState("");
+  const [loyaltySettingsError, setLoyaltySettingsError] = useState("");
   const [bookingMessage, setBookingMessage] = useState("");
   const [stationId, setStationId] = useState("");
   const [startAt, setStartAt] = useState("");
@@ -155,6 +163,43 @@ export default function CustomerDashboard() {
     }
   }, []);
 
+  const loadLoyaltySettings = useCallback(async () => {
+    setLoyaltySettingsLoading(true);
+    setLoyaltySettingsError("");
+
+    try {
+      const { data, error } = await supabase.rpc("get_loyalty_settings");
+
+      if (error) {
+        setLoyaltySettings(null);
+        setLoyaltySettingsError(
+          "تعذر تحميل وصف مكافأة الولاء: " + error.message
+        );
+        return;
+      }
+
+      const settings = parseLoyaltySettings(data);
+      if (!settings) {
+        setLoyaltySettings(null);
+        setLoyaltySettingsError(
+          "تعذر قراءة وصف مكافأة الولاء من قاعدة البيانات."
+        );
+        return;
+      }
+
+      setLoyaltySettings(settings);
+    } catch (error: unknown) {
+      setLoyaltySettings(null);
+      setLoyaltySettingsError(
+        error instanceof Error
+          ? "تعذر تحميل وصف مكافأة الولاء: " + error.message
+          : "تعذر تحميل وصف مكافأة الولاء."
+      );
+    } finally {
+      setLoyaltySettingsLoading(false);
+    }
+  }, []);
+
   const loadDashboard = useCallback(async () => {
     setLoading(true);
     setPageError("");
@@ -179,6 +224,7 @@ export default function CustomerDashboard() {
 
       setProfile(profileData[0] as CustomerProfile);
       void loadCustomerMenu();
+      void loadLoyaltySettings();
 
       const [
         bookingsResult,
@@ -208,7 +254,7 @@ export default function CustomerDashboard() {
     } finally {
       setLoading(false);
     }
-  }, [loadCustomerMenu, router]);
+  }, [loadCustomerMenu, loadLoyaltySettings, router]);
 
   useEffect(() => {
     void loadDashboard();
@@ -374,6 +420,48 @@ export default function CustomerDashboard() {
               الحجوزات المسجلة في حسابك
             </p>
           </div>
+        </section>
+
+        <section className="admin-panel mt-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="admin-gradient-text text-xl font-bold">
+              وصف مكافأة الولاء
+            </h2>
+            {loyaltySettings && (
+              <span
+                className={`admin-badge ${
+                  loyaltySettings.is_active
+                    ? "admin-badge-available"
+                    : "admin-badge-neutral"
+                }`}
+              >
+                {loyaltySettings.is_active ? "مفعّلة" : "غير مفعّلة"}
+              </span>
+            )}
+          </div>
+
+          {loyaltySettingsLoading ? (
+            <p role="status" className="mt-4 text-sm text-text-muted">
+              جارٍ تحميل وصف المكافأة...
+            </p>
+          ) : loyaltySettingsError ? (
+            <p
+              role="alert"
+              className="mt-4 break-words rounded-xl border border-status-danger/40 bg-status-danger/10 p-4 text-sm leading-7 text-status-danger"
+            >
+              {loyaltySettingsError}
+            </p>
+          ) : (
+            <>
+              <p className="mt-4 whitespace-pre-wrap text-base leading-7 text-foreground">
+                {loyaltySettings?.reward_description.trim() ||
+                  "لا يوجد وصف مكافأة مسجّل حاليًا."}
+              </p>
+              <p className="mt-3 text-xs leading-6 text-text-muted">
+                الوصف للتعريف فقط؛ لا يعني خصمًا أو استبدالًا للنقاط.
+              </p>
+            </>
+          )}
         </section>
 
         <section className="admin-panel mt-8">
