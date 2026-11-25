@@ -79,7 +79,9 @@ function statusClass(status: string) {
 function productCategoryLabel(category: string | null) {
   if (category === "ساخنة") return "مشروبات ساخنة";
   if (category === "مأكولات") return "مأكولات وسناكات";
-  return "مشروبات";
+  if (category === "مشروبات") return "مشروبات";
+  if (category === "أخرى") return "أخرى";
+  return category?.trim() || "غير محدد";
 }
 
 function transactionLabel(transaction: LoyaltyTransaction) {
@@ -140,7 +142,6 @@ export default function CustomerDashboard() {
         .select("id, name, category, selling_price")
         .eq("is_active", true)
         .gt("stock_quantity", 0)
-        .in("category", ["مشروبات", "ساخنة", "مأكولات"])
         .order("category")
         .order("name");
 
