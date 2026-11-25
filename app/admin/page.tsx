@@ -13,6 +13,13 @@ import {
   type LoyaltySettings,
 } from "@/lib/loyalty-settings";
 import {
+  loyaltyRewardSelect,
+  parseLoyaltyReward,
+  parseLoyaltyRewardFields,
+  parseLoyaltyRewards,
+  type LoyaltyReward,
+} from "@/lib/loyalty-rewards";
+import {
   customerOrderStatuses,
   isCustomerOrderStatus,
   parseCustomerOrders,
@@ -53,6 +60,20 @@ type LoyaltySettingsDraft = {
   spendUnitLsy: string;
   pointsPerUnit: string;
   rewardDescription: string;
+};
+
+type LoyaltyRewardDraft = {
+  title: string;
+  description: string;
+  pointsCost: string;
+  isActive: boolean;
+};
+
+const emptyLoyaltyRewardDraft: LoyaltyRewardDraft = {
+  title: "",
+  description: "",
+  pointsCost: "10",
+  isActive: true,
 };
 
 function customerOrderStatusLabel(status: string) {
@@ -121,8 +142,27 @@ export default function AdminPage() {
     type: "success" | "error";
     message: string;
   } | null>(null);
+  const [loyaltyRewards, setLoyaltyRewards] = useState<LoyaltyReward[]>([]);
+  const [loyaltyRewardsLoading, setLoyaltyRewardsLoading] = useState(false);
+  const [loyaltyRewardsLoaded, setLoyaltyRewardsLoaded] = useState(false);
+  const [loyaltyRewardsError, setLoyaltyRewardsError] = useState("");
+  const [loyaltyRewardsFeedback, setLoyaltyRewardsFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+  const [loyaltyRewardSavingId, setLoyaltyRewardSavingId] = useState<
+    string | null
+  >(null);
+  const [newLoyaltyRewardDraft, setNewLoyaltyRewardDraft] =
+    useState<LoyaltyRewardDraft>(emptyLoyaltyRewardDraft);
+  const [editingLoyaltyRewardId, setEditingLoyaltyRewardId] = useState<
+    string | null
+  >(null);
+  const [editingLoyaltyRewardDraft, setEditingLoyaltyRewardDraft] =
+    useState<LoyaltyRewardDraft>(emptyLoyaltyRewardDraft);
 
   const canManageStations = role === "owner" || role === "admin";
+  const canManageLoyaltyRewards = role === "owner" || role === "admin";
 
   function getDamascusDateKey(date: Date) {
     const parts = new Intl.DateTimeFormat("en-GB", {
@@ -273,6 +313,40 @@ export default function AdminPage() {
     }
   }
 
+  async function loadLoyaltyRewards(): Promise<boolean> {
+    setLoyaltyRewardsLoading(true);
+    setLoyaltyRewardsError("");
+
+    try {
+      const { data, error } = await supabase
+        .from("loyalty_rewards")
+        .select(loyaltyRewardSelect)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true });
+
+      if (error) throw error;
+
+      const rewards = parseLoyaltyRewards(data);
+      if (!rewards) {
+        throw new Error("تعذر قراءة قائمة المكافآت.");
+      }
+
+      setLoyaltyRewards(rewards);
+      setLoyaltyRewardsLoaded(true);
+      return true;
+    } catch (error: unknown) {
+      setLoyaltyRewardsLoaded(false);
+      setLoyaltyRewardsError(
+        error instanceof Error
+          ? "تعذر تحميل المكافآت: " + error.message
+          : "تعذر تحميل المكافآت."
+      );
+      return false;
+    } finally {
+      setLoyaltyRewardsLoading(false);
+    }
+  }
+
   useEffect(() => {
     async function checkAccess() {
       const {
@@ -305,6 +379,9 @@ export default function AdminPage() {
 
       if (profile.role === "owner") {
         await loadLoyaltySettings();
+      }
+      if (profile.role === "owner" || profile.role === "admin") {
+        await loadLoyaltyRewards();
       }
 
       await Promise.all([loadStations(), loadCustomerOrders()]);
@@ -542,6 +619,205 @@ export default function AdminPage() {
       });
     } finally {
       setLoyaltySettingsSaving(false);
+    }
+  }
+
+  async function addLoyaltyReward(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLoyaltyRewardsFeedback(null);
+
+    if (!canManageLoyaltyRewards || !loyaltyRewardsLoaded) return;
+
+    const title = newLoyaltyRewardDraft.title.trim();
+    const description = newLoyaltyRewardDraft.description.trim() || null;
+    const pointsCost = Number(newLoyaltyRewardDraft.pointsCost);
+    if (
+      !title ||
+      !Number.isSafeInteger(pointsCost) ||
+      pointsCost < 10
+    ) {
+      setLoyaltyRewardsFeedback({
+        type: "error",
+        message: "أدخل اسم المكافأة وعدداً صحيحاً من النقاط لا يقل عن 10.",
+      });
+      return;
+    }
+
+    setLoyaltyRewardSavingId("new");
+    try {
+      const sortOrder =
+        Math.max(0, ...loyaltyRewards.map((reward) => reward.sort_order)) + 1;
+      const { data, error } = await supabase
+        .from("loyalty_rewards")
+        .insert({
+          title,
+          description,
+          points_cost: pointsCost,
+          is_active: newLoyaltyRewardDraft.isActive,
+          sort_order: sortOrder,
+        })
+        .select(loyaltyRewardSelect)
+        .single();
+
+      if (error) throw error;
+
+      const reward = parseLoyaltyReward(data);
+      if (!reward) {
+        throw new Error("تمت الإضافة لكن تعذر قراءة بيانات المكافأة.");
+      }
+
+      setLoyaltyRewards((current) =>
+        [...current, reward].sort(
+          (left, right) =>
+            left.sort_order - right.sort_order ||
+            left.created_at.localeCompare(right.created_at)
+        )
+      );
+      setNewLoyaltyRewardDraft(emptyLoyaltyRewardDraft);
+      setLoyaltyRewardsFeedback({
+        type: "success",
+        message: "تمت إضافة المكافأة.",
+      });
+    } catch (error: unknown) {
+      setLoyaltyRewardsFeedback({
+        type: "error",
+        message:
+          error instanceof Error
+            ? "تعذرت إضافة المكافأة: " + error.message
+            : "تعذرت إضافة المكافأة.",
+      });
+    } finally {
+      setLoyaltyRewardSavingId(null);
+    }
+  }
+
+  async function saveLoyaltyReward(
+    rewardId: string,
+    draft: LoyaltyRewardDraft
+  ): Promise<boolean> {
+    setLoyaltyRewardsFeedback(null);
+
+    if (!canManageLoyaltyRewards || !loyaltyRewardsLoaded) return false;
+
+    const title = draft.title.trim();
+    const description = draft.description.trim() || null;
+    const pointsCost = Number(draft.pointsCost);
+    if (
+      !title ||
+      !Number.isSafeInteger(pointsCost) ||
+      pointsCost < 10
+    ) {
+      setLoyaltyRewardsFeedback({
+        type: "error",
+        message: "أدخل اسم المكافأة وعدداً صحيحاً من النقاط لا يقل عن 10.",
+      });
+      return false;
+    }
+
+    setLoyaltyRewardSavingId(rewardId);
+    try {
+      const { data, error } = await supabase.rpc("update_loyalty_reward", {
+        p_reward_id: rewardId,
+        p_title: title,
+        p_points_cost: pointsCost,
+        p_description: description,
+        p_is_active: draft.isActive,
+      });
+
+      if (error) throw error;
+
+      const updatedReward = parseLoyaltyRewardFields(data);
+      if (!updatedReward || updatedReward.id !== rewardId) {
+        throw new Error("تعذر قراءة المكافأة المحدّثة من قاعدة البيانات.");
+      }
+
+      setLoyaltyRewards((current) =>
+        current.map((reward) =>
+          reward.id === rewardId ? { ...reward, ...updatedReward } : reward
+        )
+      );
+      setLoyaltyRewardsFeedback({
+        type: "success",
+        message: "تم تحديث المكافأة.",
+      });
+      return true;
+    } catch (error: unknown) {
+      setLoyaltyRewardsFeedback({
+        type: "error",
+        message:
+          error instanceof Error
+            ? "تعذر تحديث المكافأة: " + error.message
+            : "تعذر تحديث المكافأة.",
+      });
+      return false;
+    } finally {
+      setLoyaltyRewardSavingId(null);
+    }
+  }
+
+  async function toggleLoyaltyReward(reward: LoyaltyReward) {
+    const saved = await saveLoyaltyReward(reward.id, {
+      title: reward.title,
+      description: reward.description || "",
+      pointsCost: String(reward.points_cost),
+      isActive: !reward.is_active,
+    });
+
+    if (saved) {
+      setLoyaltyRewardsFeedback({
+        type: "success",
+        message: reward.is_active
+          ? "تم تعطيل المكافأة."
+          : "تم تفعيل المكافأة.",
+      });
+    }
+  }
+
+  async function deleteLoyaltyReward(reward: LoyaltyReward) {
+    setLoyaltyRewardsFeedback(null);
+    if (!canManageLoyaltyRewards || !loyaltyRewardsLoaded) return;
+    if (
+      !window.confirm(
+        `هل تريد حذف مكافأة "${reward.title}"؟ لا يمكن التراجع عن هذا الإجراء.`
+      )
+    ) {
+      return;
+    }
+
+    setLoyaltyRewardSavingId(reward.id);
+    try {
+      const { data, error } = await supabase
+        .from("loyalty_rewards")
+        .delete()
+        .eq("id", reward.id)
+        .select("id")
+        .maybeSingle();
+
+      if (error) throw error;
+      if (data?.id !== reward.id) {
+        throw new Error("لم يتم العثور على المكافأة أو لم تُحذف.");
+      }
+
+      setLoyaltyRewards((current) =>
+        current.filter((item) => item.id !== reward.id)
+      );
+      if (editingLoyaltyRewardId === reward.id) {
+        setEditingLoyaltyRewardId(null);
+      }
+      setLoyaltyRewardsFeedback({
+        type: "success",
+        message: "تم حذف المكافأة.",
+      });
+    } catch (error: unknown) {
+      setLoyaltyRewardsFeedback({
+        type: "error",
+        message:
+          error instanceof Error
+            ? "تعذر حذف المكافأة: " + error.message
+            : "تعذر حذف المكافأة.",
+      });
+    } finally {
+      setLoyaltyRewardSavingId(null);
     }
   }
 
@@ -967,6 +1243,328 @@ export default function AdminPage() {
               </div>
             </form>
           )}
+        </Card>
+      )}
+
+      {canManageLoyaltyRewards && (
+        <Card className="mb-8">
+          <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-sm text-diamond-gold">
+                للمالك والمدير
+              </p>
+              <h2 className="admin-gradient-text mt-1 font-heading text-xl font-bold">
+                إدارة مكافآت الولاء
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-text-muted">
+                أضف المكافآت وعدّل اسمها ووصفها وتكلفتها أو حالتها.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => void loadLoyaltyRewards()}
+              disabled={loyaltyRewardsLoading || loyaltyRewardSavingId !== null}
+            >
+              {loyaltyRewardsLoading ? "جارٍ التحديث..." : "تحديث المكافآت"}
+            </Button>
+          </div>
+
+          <p className="mb-4 rounded-lg border border-status-reserved/30 bg-status-reserved/10 px-4 py-3 text-sm leading-6 text-status-reserved">
+            الواجهة جاهزة، لكنها تنتظر تطبيق SQL للجداول والدوال وسياسات RLS في Supabase.
+          </p>
+
+          {loyaltyRewardsError && (
+            <p
+              role="alert"
+              className="mb-4 rounded-lg border border-status-danger/30 bg-status-danger/10 px-4 py-3 text-sm leading-6 text-status-danger"
+            >
+              {loyaltyRewardsError}
+            </p>
+          )}
+
+          {loyaltyRewardsFeedback && (
+            <p
+              role={
+                loyaltyRewardsFeedback.type === "error" ? "alert" : "status"
+              }
+              className={`mb-4 rounded-lg border px-4 py-3 text-sm leading-6 ${
+                loyaltyRewardsFeedback.type === "error"
+                  ? "border-status-danger/30 bg-status-danger/10 text-status-danger"
+                  : "border-status-available/30 bg-status-available/10 text-status-available"
+              }`}
+            >
+              {loyaltyRewardsFeedback.message}
+            </p>
+          )}
+
+          <form
+            onSubmit={addLoyaltyReward}
+            className="mb-6 grid gap-4 rounded-xl border border-diamond-gold/20 bg-white/[0.03] p-4 sm:grid-cols-2"
+          >
+            <h3 className="font-heading font-bold text-foreground sm:col-span-2">
+              إضافة مكافأة
+            </h3>
+            <label className="grid gap-2 text-sm font-medium text-text-muted">
+              اسم المكافأة
+              <Input
+                value={newLoyaltyRewardDraft.title}
+                onChange={(event) =>
+                  setNewLoyaltyRewardDraft({
+                    ...newLoyaltyRewardDraft,
+                    title: event.target.value,
+                  })
+                }
+                disabled={
+                  !loyaltyRewardsLoaded || loyaltyRewardSavingId !== null
+                }
+                required
+              />
+            </label>
+            <label className="grid gap-2 text-sm font-medium text-text-muted">
+              النقاط المطلوبة (10 كحد أدنى)
+              <Input
+                type="number"
+                min="10"
+                step="1"
+                inputMode="numeric"
+                value={newLoyaltyRewardDraft.pointsCost}
+                onChange={(event) =>
+                  setNewLoyaltyRewardDraft({
+                    ...newLoyaltyRewardDraft,
+                    pointsCost: event.target.value,
+                  })
+                }
+                disabled={
+                  !loyaltyRewardsLoaded || loyaltyRewardSavingId !== null
+                }
+                required
+              />
+            </label>
+            <label className="grid gap-2 text-sm font-medium text-text-muted sm:col-span-2">
+              الوصف
+              <textarea
+                className="admin-input min-h-20 w-full resize-y rounded-[10px] border px-4 py-3 text-foreground outline-none placeholder:text-text-muted/70 disabled:opacity-50"
+                value={newLoyaltyRewardDraft.description}
+                onChange={(event) =>
+                  setNewLoyaltyRewardDraft({
+                    ...newLoyaltyRewardDraft,
+                    description: event.target.value,
+                  })
+                }
+                disabled={
+                  !loyaltyRewardsLoaded || loyaltyRewardSavingId !== null
+                }
+                placeholder="وصف اختياري للمكافأة"
+              />
+            </label>
+            <label className="flex items-center gap-2 text-sm text-text-muted sm:col-span-2">
+              <input
+                type="checkbox"
+                checked={newLoyaltyRewardDraft.isActive}
+                onChange={(event) =>
+                  setNewLoyaltyRewardDraft({
+                    ...newLoyaltyRewardDraft,
+                    isActive: event.target.checked,
+                  })
+                }
+                disabled={
+                  !loyaltyRewardsLoaded || loyaltyRewardSavingId !== null
+                }
+                className="size-4 accent-diamond-gold"
+              />
+              مفعّلة للزبائن
+            </label>
+            <div className="sm:col-span-2 sm:flex sm:justify-end">
+              <Button
+                type="submit"
+                className="w-full sm:w-auto"
+                disabled={
+                  !loyaltyRewardsLoaded || loyaltyRewardSavingId !== null
+                }
+              >
+                {loyaltyRewardSavingId === "new"
+                  ? "جارٍ الإضافة..."
+                  : "إضافة المكافأة"}
+              </Button>
+            </div>
+          </form>
+
+          {loyaltyRewardsLoading ? (
+            <p role="status" className="py-4 text-center text-sm text-text-muted">
+              جارٍ تحميل المكافآت...
+            </p>
+          ) : loyaltyRewardsLoaded && loyaltyRewards.length === 0 ? (
+            <EmptyState
+              title="لا توجد مكافآت بعد."
+              description="أضف أول مكافأة للبدء."
+            />
+          ) : loyaltyRewardsLoaded ? (
+            <div className="grid gap-3">
+              {loyaltyRewards.map((reward) => {
+                const isEditing = editingLoyaltyRewardId === reward.id;
+                const isSaving = loyaltyRewardSavingId === reward.id;
+
+                return (
+                  <article
+                    key={reward.id}
+                    className="rounded-xl border border-diamond-gold/20 bg-white/[0.03] p-4"
+                  >
+                    {isEditing ? (
+                      <form
+                        onSubmit={async (event) => {
+                          event.preventDefault();
+                          const saved = await saveLoyaltyReward(
+                            reward.id,
+                            editingLoyaltyRewardDraft
+                          );
+                          if (saved) setEditingLoyaltyRewardId(null);
+                        }}
+                        className="grid gap-4 sm:grid-cols-2"
+                      >
+                        <label className="grid gap-2 text-sm font-medium text-text-muted">
+                          اسم المكافأة
+                          <Input
+                            value={editingLoyaltyRewardDraft.title}
+                            onChange={(event) =>
+                              setEditingLoyaltyRewardDraft({
+                                ...editingLoyaltyRewardDraft,
+                                title: event.target.value,
+                              })
+                            }
+                            disabled={loyaltyRewardSavingId !== null}
+                            required
+                          />
+                        </label>
+                        <label className="grid gap-2 text-sm font-medium text-text-muted">
+                          النقاط المطلوبة
+                          <Input
+                            type="number"
+                            min="10"
+                            step="1"
+                            inputMode="numeric"
+                            value={editingLoyaltyRewardDraft.pointsCost}
+                            onChange={(event) =>
+                              setEditingLoyaltyRewardDraft({
+                                ...editingLoyaltyRewardDraft,
+                                pointsCost: event.target.value,
+                              })
+                            }
+                            disabled={loyaltyRewardSavingId !== null}
+                            required
+                          />
+                        </label>
+                        <label className="grid gap-2 text-sm font-medium text-text-muted sm:col-span-2">
+                          الوصف
+                          <textarea
+                            className="admin-input min-h-20 w-full resize-y rounded-[10px] border px-4 py-3 text-foreground outline-none placeholder:text-text-muted/70 disabled:opacity-50"
+                            value={editingLoyaltyRewardDraft.description}
+                            onChange={(event) =>
+                              setEditingLoyaltyRewardDraft({
+                                ...editingLoyaltyRewardDraft,
+                                description: event.target.value,
+                              })
+                            }
+                            disabled={loyaltyRewardSavingId !== null}
+                          />
+                        </label>
+                        <label className="flex items-center gap-2 text-sm text-text-muted sm:col-span-2">
+                          <input
+                            type="checkbox"
+                            checked={editingLoyaltyRewardDraft.isActive}
+                            onChange={(event) =>
+                              setEditingLoyaltyRewardDraft({
+                                ...editingLoyaltyRewardDraft,
+                                isActive: event.target.checked,
+                              })
+                            }
+                            disabled={loyaltyRewardSavingId !== null}
+                            className="size-4 accent-diamond-gold"
+                          />
+                          مفعّلة للزبائن
+                        </label>
+                        <div className="flex flex-wrap gap-3 sm:col-span-2 sm:justify-end">
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() => setEditingLoyaltyRewardId(null)}
+                            disabled={loyaltyRewardSavingId !== null}
+                          >
+                            إلغاء
+                          </Button>
+                          <Button
+                            type="submit"
+                            disabled={loyaltyRewardSavingId !== null}
+                          >
+                            {isSaving ? "جارٍ الحفظ..." : "حفظ التعديلات"}
+                          </Button>
+                        </div>
+                      </form>
+                    ) : (
+                      <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-heading font-bold text-foreground">
+                              {reward.title}
+                            </h3>
+                            <Badge
+                              variant={reward.is_active ? "available" : "neutral"}
+                            >
+                              {reward.is_active ? "مفعّلة" : "معطّلة"}
+                            </Badge>
+                            <Badge variant="gold">
+                              {reward.points_cost} نقطة
+                            </Badge>
+                          </div>
+                          <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-text-muted">
+                            {reward.description || "لا يوجد وصف."}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() => {
+                              setEditingLoyaltyRewardId(reward.id);
+                              setEditingLoyaltyRewardDraft({
+                                title: reward.title,
+                                description: reward.description || "",
+                                pointsCost: String(reward.points_cost),
+                                isActive: reward.is_active,
+                              });
+                              setLoyaltyRewardsFeedback(null);
+                            }}
+                            disabled={
+                              !loyaltyRewardsLoaded ||
+                              loyaltyRewardSavingId !== null
+                            }
+                          >
+                            تعديل
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() => void toggleLoyaltyReward(reward)}
+                            disabled={loyaltyRewardSavingId !== null}
+                          >
+                            {reward.is_active ? "تعطيل" : "تفعيل"}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="danger"
+                            onClick={() => void deleteLoyaltyReward(reward)}
+                            disabled={loyaltyRewardSavingId !== null}
+                          >
+                            حذف
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          ) : null}
         </Card>
       )}
 

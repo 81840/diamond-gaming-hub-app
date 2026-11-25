@@ -13,6 +13,14 @@ import {
   type CustomerOrder,
   type CustomerOrderItem,
 } from "@/lib/customer-orders";
+import {
+  loyaltyRewardSelect,
+  parseLoyaltyRedemptionResult,
+  parseLoyaltyRedemptions,
+  parseLoyaltyRewards,
+  type LoyaltyRedemption,
+  type LoyaltyReward,
+} from "@/lib/loyalty-rewards";
 import { Button } from "@/components/ui/button";
 import { DiamondLogo } from "@/components/ui/diamond-logo";
 import { Input } from "@/components/ui/input";
@@ -153,11 +161,21 @@ export default function CustomerDashboard() {
     LoyaltyTransaction[]
   >([]);
   const [loyaltyPoints, setLoyaltyPoints] = useState(0);
+  const [loyaltyRewards, setLoyaltyRewards] = useState<LoyaltyReward[]>([]);
+  const [loyaltyRedemptions, setLoyaltyRedemptions] = useState<
+    LoyaltyRedemption[]
+  >([]);
 
   const [loading, setLoading] = useState(true);
   const [menuLoading, setMenuLoading] = useState(true);
   const [loyaltySettingsLoading, setLoyaltySettingsLoading] = useState(true);
   const [loyaltyPointsLoading, setLoyaltyPointsLoading] = useState(false);
+  const [loyaltyRewardsLoading, setLoyaltyRewardsLoading] = useState(true);
+  const [loyaltyRedemptionsLoading, setLoyaltyRedemptionsLoading] =
+    useState(true);
+  const [redeemingRewardId, setRedeemingRewardId] = useState<string | null>(
+    null
+  );
   const [customerOrdersLoading, setCustomerOrdersLoading] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [orderSubmitting, setOrderSubmitting] = useState(false);
@@ -165,6 +183,12 @@ export default function CustomerDashboard() {
   const [menuError, setMenuError] = useState("");
   const [loyaltySettingsError, setLoyaltySettingsError] = useState("");
   const [loyaltyPointsError, setLoyaltyPointsError] = useState("");
+  const [loyaltyRewardsError, setLoyaltyRewardsError] = useState("");
+  const [loyaltyRedemptionsError, setLoyaltyRedemptionsError] = useState("");
+  const [redemptionFeedback, setRedemptionFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
   const [customerOrdersError, setCustomerOrdersError] = useState("");
   const [orderFeedback, setOrderFeedback] = useState<{
     type: "success" | "error";
@@ -256,6 +280,75 @@ export default function CustomerDashboard() {
       setLoyaltyPointsLoading(false);
     }
   }, []);
+
+  const loadLoyaltyRewards = useCallback(async () => {
+    setLoyaltyRewardsLoading(true);
+    setLoyaltyRewardsError("");
+
+    try {
+      const { data, error } = await supabase
+        .from("loyalty_rewards")
+        .select(loyaltyRewardSelect)
+        .eq("is_active", true)
+        .gte("points_cost", 10)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true });
+
+      if (error) throw error;
+
+      const rewards = parseLoyaltyRewards(data);
+      if (!rewards) throw new Error("تعذر قراءة قائمة المكافآت.");
+
+      setLoyaltyRewards(rewards);
+      return true;
+    } catch (error: unknown) {
+      setLoyaltyRewards([]);
+      setLoyaltyRewardsError(
+        error instanceof Error
+          ? "تعذر تحميل المكافآت: " + error.message
+          : "تعذر تحميل المكافآت."
+      );
+      return false;
+    } finally {
+      setLoyaltyRewardsLoading(false);
+    }
+  }, []);
+
+  const loadLoyaltyRedemptions = useCallback(
+    async (customerId: string): Promise<boolean> => {
+      setLoyaltyRedemptionsLoading(true);
+      setLoyaltyRedemptionsError("");
+
+      try {
+        const { data, error } = await supabase
+          .from("loyalty_redemptions")
+          .select(
+            "id, customer_id, reward_id, reward_title, points_spent, status, created_at"
+          )
+          .eq("customer_id", customerId)
+          .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        const redemptions = parseLoyaltyRedemptions(data);
+        if (!redemptions) throw new Error("تعذر قراءة سجل التبديلات.");
+
+        setLoyaltyRedemptions(redemptions);
+        return true;
+      } catch (error: unknown) {
+        setLoyaltyRedemptions([]);
+        setLoyaltyRedemptionsError(
+          error instanceof Error
+            ? "تعذر تحميل سجل التبديلات: " + error.message
+            : "تعذر تحميل سجل التبديلات."
+        );
+        return false;
+      } finally {
+        setLoyaltyRedemptionsLoading(false);
+      }
+    },
+    []
+  );
 
   const loadCustomerOrders = useCallback(
     async (customerId: string): Promise<boolean> => {
@@ -366,6 +459,8 @@ export default function CustomerDashboard() {
       setAuthUserId(authData.user.id);
       void loadCustomerMenu();
       void loadLoyaltyPoints(authData.user.id);
+      void loadLoyaltyRewards();
+      void loadLoyaltyRedemptions(authData.user.id);
       void loadLoyaltySettings();
       void loadCustomerOrders(authData.user.id);
 
@@ -401,6 +496,8 @@ export default function CustomerDashboard() {
     loadCustomerMenu,
     loadCustomerOrders,
     loadLoyaltyPoints,
+    loadLoyaltyRedemptions,
+    loadLoyaltyRewards,
     loadLoyaltySettings,
     router,
   ]);
@@ -408,6 +505,73 @@ export default function CustomerDashboard() {
   useEffect(() => {
     void loadDashboard();
   }, [loadDashboard]);
+
+  async function redeemLoyaltyReward(reward: LoyaltyReward) {
+    setRedemptionFeedback(null);
+
+    if (!authUserId) {
+      setRedemptionFeedback({
+        type: "error",
+        message: "تعذر التحقق من حسابك لتبديل المكافأة.",
+      });
+      return;
+    }
+
+    if (loyaltyPoints < reward.points_cost) {
+      setRedemptionFeedback({
+        type: "error",
+        message: "رصيدك الحالي لا يكفي لتبديل هذه المكافأة.",
+      });
+      return;
+    }
+
+    if (
+      !window.confirm(
+        `هل تريد تبديل "${reward.title}" مقابل ${reward.points_cost} نقطة؟`
+      )
+    ) {
+      return;
+    }
+
+    setRedeemingRewardId(reward.id);
+    try {
+      const { data, error } = await supabase.rpc("redeem_loyalty_reward", {
+        p_reward_id: reward.id,
+      });
+
+      if (error) throw error;
+
+      const redemption = parseLoyaltyRedemptionResult(data);
+      if (!redemption) {
+        throw new Error("تعذر قراءة نتيجة تبديل المكافأة.");
+      }
+
+      setLoyaltyPoints(redemption.remaining_points);
+      const historyLoaded = await loadLoyaltyRedemptions(authUserId);
+      setRedemptionFeedback({
+        type: historyLoaded ? "success" : "error",
+        message: historyLoaded
+          ? `تم تبديل "${redemption.reward_title}" وخصم ${redemption.points_spent} نقطة.`
+          : "تم التبديل وتحديث الرصيد، لكن تعذر تحديث سجل التبديلات.",
+      });
+    } catch (error: unknown) {
+      if (authUserId) {
+        await Promise.all([
+          loadLoyaltyPoints(authUserId),
+          loadLoyaltyRedemptions(authUserId),
+        ]);
+      }
+      setRedemptionFeedback({
+        type: "error",
+        message:
+          error instanceof Error
+            ? "تعذر تبديل المكافأة: " + error.message
+            : "تعذر تبديل المكافأة.",
+      });
+    } finally {
+      setRedeemingRewardId(null);
+    }
+  }
 
   async function handleBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -722,22 +886,8 @@ export default function CustomerDashboard() {
               <span className="admin-badge admin-badge-gold">
                 {loyaltyTransactions.length} عملية
               </span>
-              <Button
-                type="button"
-                variant="secondary"
-                disabled
-                aria-describedby="loyalty-redemption-unavailable"
-              >
-                تبديل 100 نقطة
-              </Button>
             </div>
           </div>
-          <p
-            id="loyalty-redemption-unavailable"
-            className="mt-3 text-xs leading-6 text-text-muted"
-          >
-            تبديل النقاط غير متاح حالياً؛ يتطلب آلية آمنة للتحقق من الرصيد والخصم.
-          </p>
 
           {loyaltyTransactions.length === 0 ? (
             <div className="admin-empty-state mt-5 p-6 text-center text-sm text-text-muted">
@@ -778,6 +928,168 @@ export default function CustomerDashboard() {
               ))}
             </div>
           )}
+        </section>
+
+        <section
+          className="admin-panel mt-8"
+          aria-labelledby="loyalty-rewards-title"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2
+                id="loyalty-rewards-title"
+                className="admin-gradient-text text-2xl font-bold"
+              >
+                مكافآت الولاء
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-text-muted">
+                المكافآت الفعالة التي تتطلب 10 نقاط أو أكثر.
+              </p>
+            </div>
+            {!loyaltyRewardsLoading && !loyaltyRewardsError && (
+              <span className="admin-badge admin-badge-gold">
+                {loyaltyRewards.length} مكافأة
+              </span>
+            )}
+          </div>
+
+          {redemptionFeedback && (
+            <p
+              role={redemptionFeedback.type === "error" ? "alert" : "status"}
+              className={`mt-4 rounded-lg border px-4 py-3 text-sm leading-6 ${
+                redemptionFeedback.type === "error"
+                  ? "border-status-danger/30 bg-status-danger/10 text-status-danger"
+                  : "border-status-available/30 bg-status-available/10 text-status-available"
+              }`}
+            >
+              {redemptionFeedback.message}
+            </p>
+          )}
+
+          {loyaltyRewardsLoading ? (
+            <p role="status" className="mt-5 text-sm text-text-muted">
+              جارٍ تحميل المكافآت...
+            </p>
+          ) : loyaltyRewardsError ? (
+            <p
+              role="alert"
+              className="mt-5 break-words rounded-lg border border-status-danger/30 bg-status-danger/10 px-4 py-3 text-sm leading-6 text-status-danger"
+            >
+              {loyaltyRewardsError}
+            </p>
+          ) : loyaltyRewards.length === 0 ? (
+            <div className="admin-empty-state mt-5 p-6 text-center text-sm text-text-muted">
+              لا توجد مكافآت فعالة متاحة حالياً.
+            </div>
+          ) : (
+            <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {loyaltyRewards.map((reward) => {
+                const insufficientPoints = loyaltyPoints < reward.points_cost;
+                const redeemDisabled =
+                  loyaltyPointsLoading ||
+                  Boolean(loyaltyPointsError) ||
+                  loyaltyRewardsLoading ||
+                  Boolean(loyaltyRewardsError) ||
+                  redeemingRewardId !== null ||
+                  insufficientPoints;
+
+                return (
+                  <article
+                    key={reward.id}
+                    className="admin-stat-card flex flex-col gap-4 rounded-xl border border-diamond-gold/20"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <h3 className="font-heading font-bold text-foreground">
+                        {reward.title}
+                      </h3>
+                      <span className="admin-badge admin-badge-gold shrink-0">
+                        {reward.points_cost} نقطة
+                      </span>
+                    </div>
+                    <p className="min-h-12 flex-1 text-sm leading-6 text-text-muted">
+                      {reward.description || "لا يوجد وصف إضافي."}
+                    </p>
+                    {!loyaltyPointsLoading &&
+                      !loyaltyPointsError &&
+                      insufficientPoints && (
+                      <p className="text-xs text-text-muted">
+                        رصيدك {loyaltyPoints} نقطة؛ تحتاج {reward.points_cost} نقطة.
+                      </p>
+                      )}
+                    <Button
+                      type="button"
+                      className="w-full"
+                      onClick={() => void redeemLoyaltyReward(reward)}
+                      disabled={redeemDisabled}
+                      aria-label={`تبديل ${reward.title} مقابل ${reward.points_cost} نقطة`}
+                    >
+                      {redeemingRewardId === reward.id
+                        ? "جارٍ التبديل..."
+                        : "تبديل المكافأة"}
+                    </Button>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="mt-8 border-t border-diamond-gold/15 pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="font-heading text-lg font-bold text-foreground">
+                سجل التبديلات
+              </h3>
+              <span className="admin-badge admin-badge-neutral">
+                {loyaltyRedemptionsLoading
+                  ? "جارٍ التحميل..."
+                  : loyaltyRedemptionsError
+                    ? "تعذر التحميل"
+                    : `${loyaltyRedemptions.length} عملية`}
+              </span>
+            </div>
+
+            {loyaltyRedemptionsLoading ? (
+              <p role="status" className="mt-4 text-sm text-text-muted">
+                جارٍ تحميل سجل التبديلات...
+              </p>
+            ) : loyaltyRedemptionsError ? (
+              <p
+                role="alert"
+                className="mt-4 break-words rounded-lg border border-status-danger/30 bg-status-danger/10 px-4 py-3 text-sm leading-6 text-status-danger"
+              >
+                {loyaltyRedemptionsError}
+              </p>
+            ) : loyaltyRedemptions.length === 0 ? (
+              <p className="mt-4 text-sm text-text-muted">
+                لا توجد تبديلات سابقة.
+              </p>
+            ) : (
+              <ul className="mt-4 space-y-3">
+                {loyaltyRedemptions.map((redemption) => (
+                  <li
+                    key={redemption.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-diamond-gold/15 bg-white/[0.03] p-4"
+                  >
+                    <div>
+                      <p className="font-bold text-foreground">
+                        {redemption.reward_title}
+                      </p>
+                      <p className="mt-1 text-xs text-text-muted">
+                        {formatDate(redemption.created_at)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="text-sm font-bold text-status-danger">
+                        -{redemption.points_spent} نقطة
+                      </span>
+                      <span className="admin-badge admin-badge-neutral">
+                        {redemption.status}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </section>
 
         <section
