@@ -1,7 +1,12 @@
 
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { AppShell } from "@/components/ui/app-shell";
@@ -34,8 +39,102 @@ type Booking = {
   customer_id: string | null;
 };
 
+type LoyaltySettings = {
+  spendingThreshold: number;
+  pointsAwarded: number;
+  offerDescription: string;
+};
+
+type LoyaltySettingsDraft = {
+  spendingThreshold: string;
+  pointsAwarded: string;
+  offerDescription: string;
+};
+
+const loyaltySettingsStorageKey = "diamond-gaming-hub-loyalty-settings-v1";
+const loyaltySettingsStorageError = "__loyalty_settings_storage_error__";
+const defaultLoyaltySettings: LoyaltySettings = {
+  spendingThreshold: 1000,
+  pointsAwarded: 10,
+  offerDescription: "",
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function subscribeToLoyaltySettings(onChange: () => void) {
+  if (typeof window === "undefined") return () => {};
+
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+}
+
+function getLoyaltySettingsSnapshot() {
+  try {
+    return window.localStorage.getItem(loyaltySettingsStorageKey) || "";
+  } catch {
+    return loyaltySettingsStorageError;
+  }
+}
+
+function getServerLoyaltySettingsSnapshot() {
+  return "";
+}
+
+function parseLoyaltySettings(raw: string) {
+  if (raw === loyaltySettingsStorageError) {
+    return {
+      settings: defaultLoyaltySettings,
+      error: "تعذر قراءة إعدادات الولاء من التخزين المحلي.",
+    };
+  }
+
+  if (!raw) {
+    return { settings: defaultLoyaltySettings, error: "" };
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(raw);
+
+    if (
+      !isRecord(parsed) ||
+      typeof parsed.spendingThreshold !== "number" ||
+      !Number.isSafeInteger(parsed.spendingThreshold) ||
+      parsed.spendingThreshold < 1 ||
+      typeof parsed.pointsAwarded !== "number" ||
+      !Number.isSafeInteger(parsed.pointsAwarded) ||
+      parsed.pointsAwarded < 1 ||
+      typeof parsed.offerDescription !== "string"
+    ) {
+      throw new Error("Invalid loyalty settings");
+    }
+
+    return {
+      settings: {
+        spendingThreshold: parsed.spendingThreshold,
+        pointsAwarded: parsed.pointsAwarded,
+        offerDescription: parsed.offerDescription,
+      },
+      error: "",
+    };
+  } catch {
+    return {
+      settings: defaultLoyaltySettings,
+      error:
+        "تعذر قراءة الإعدادات المحفوظة؛ عُرضت القيم الافتراضية. احفظها لتحديث التخزين المحلي.",
+    };
+  }
+}
+
 export default function AdminPage() {
   const router = useRouter();
+  const storedLoyaltySettings = useSyncExternalStore(
+    subscribeToLoyaltySettings,
+    getLoyaltySettingsSnapshot,
+    getServerLoyaltySettingsSnapshot
+  );
+  const parsedLoyaltySettings = parseLoyaltySettings(storedLoyaltySettings);
 
   const [name, setName] = useState("جاري التحميل...");
   const [role, setRole] = useState<UserRole>("cashier");
@@ -53,6 +152,20 @@ export default function AdminPage() {
 
   const [todayKey, setTodayKey] = useState("");
   const [currentTime, setCurrentTime] = useState(0);
+  const [loyaltySettingsDraft, setLoyaltySettingsDraft] =
+    useState<LoyaltySettingsDraft | null>(null);
+  const [loyaltySettingsFeedback, setLoyaltySettingsFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+
+  const loyaltySettingsForm = loyaltySettingsDraft || {
+    spendingThreshold: String(
+      parsedLoyaltySettings.settings.spendingThreshold
+    ),
+    pointsAwarded: String(parsedLoyaltySettings.settings.pointsAwarded),
+    offerDescription: parsedLoyaltySettings.settings.offerDescription,
+  };
 
   const canManageStations = role === "owner" || role === "admin";
 
@@ -249,6 +362,53 @@ export default function AdminPage() {
 
     setSuccess("تم حذف الجهاز.");
     await loadStations();
+  }
+
+  function saveLoyaltySettings(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLoyaltySettingsFeedback(null);
+
+    const spendingThreshold = Number(
+      loyaltySettingsForm.spendingThreshold
+    );
+    const pointsAwarded = Number(loyaltySettingsForm.pointsAwarded);
+
+    if (
+      !Number.isSafeInteger(spendingThreshold) ||
+      spendingThreshold < 1 ||
+      !Number.isSafeInteger(pointsAwarded) ||
+      pointsAwarded < 1
+    ) {
+      setLoyaltySettingsFeedback({
+        type: "error",
+        message: "أدخل قيمة إنفاق وعدد نقاط صحيحين وأكبر من صفر.",
+      });
+      return;
+    }
+
+    const settings: LoyaltySettings = {
+      spendingThreshold,
+      pointsAwarded,
+      offerDescription: loyaltySettingsForm.offerDescription.trim(),
+    };
+
+    try {
+      window.localStorage.setItem(
+        loyaltySettingsStorageKey,
+        JSON.stringify(settings)
+      );
+      setLoyaltySettingsDraft(null);
+      setLoyaltySettingsFeedback({
+        type: "success",
+        message: "تم حفظ الإعدادات في هذا المتصفح فقط.",
+      });
+    } catch (error: unknown) {
+      console.error("Could not save loyalty settings locally:", error);
+      setLoyaltySettingsFeedback({
+        type: "error",
+        message: "تعذر حفظ الإعدادات في التخزين المحلي لهذا المتصفح.",
+      });
+    }
   }
 
   function typeLabel(type: Station["type"]) {
@@ -543,6 +703,114 @@ export default function AdminPage() {
           </p>
         </Card>
       </section>
+
+      {role === "owner" && (
+        <Card className="mb-8">
+          <div className="mb-5">
+            <p className="text-sm text-diamond-gold">للمالك فقط</p>
+            <h2
+              id="loyalty-settings-title"
+              className="admin-gradient-text mt-1 font-heading text-xl font-bold"
+            >
+              إعدادات نقاط الولاء
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-text-muted">
+              حدّد قيمة الإنفاق وعدد النقاط، وأضف وصفًا نصيًا للعرض أو المكافأة.
+            </p>
+          </div>
+
+          {parsedLoyaltySettings.error && (
+            <p
+              role="alert"
+              className="mb-4 rounded-lg border border-status-danger/30 bg-status-danger/10 px-4 py-3 text-sm leading-6 text-status-danger"
+            >
+              {parsedLoyaltySettings.error}
+            </p>
+          )}
+
+          {loyaltySettingsFeedback && (
+            <p
+              role={loyaltySettingsFeedback.type === "error" ? "alert" : "status"}
+              className={`mb-4 rounded-lg border px-4 py-3 text-sm leading-6 ${
+                loyaltySettingsFeedback.type === "error"
+                  ? "border-status-danger/30 bg-status-danger/10 text-status-danger"
+                  : "border-status-available/30 bg-status-available/10 text-status-available"
+              }`}
+            >
+              {loyaltySettingsFeedback.message}
+            </p>
+          )}
+
+          <form
+            onSubmit={saveLoyaltySettings}
+            className="grid gap-4 sm:grid-cols-2"
+          >
+            <label className="grid gap-2 text-sm font-medium text-text-muted">
+              قيمة الإنفاق لكل احتساب (ل.س)
+              <Input
+                type="number"
+                min="1"
+                step="1"
+                inputMode="numeric"
+                value={loyaltySettingsForm.spendingThreshold}
+                onChange={(event) =>
+                  setLoyaltySettingsDraft({
+                    ...loyaltySettingsForm,
+                    spendingThreshold: event.target.value,
+                  })
+                }
+                required
+              />
+            </label>
+
+            <label className="grid gap-2 text-sm font-medium text-text-muted">
+              النقاط المكتسبة
+              <Input
+                type="number"
+                min="1"
+                step="1"
+                inputMode="numeric"
+                value={loyaltySettingsForm.pointsAwarded}
+                onChange={(event) =>
+                  setLoyaltySettingsDraft({
+                    ...loyaltySettingsForm,
+                    pointsAwarded: event.target.value,
+                  })
+                }
+                required
+              />
+            </label>
+
+            <label className="grid gap-2 text-sm font-medium text-text-muted sm:col-span-2">
+              وصف المكافأة أو العرض (نص فقط)
+              <textarea
+                className="admin-input min-h-24 w-full resize-y rounded-[10px] border px-4 py-3 text-foreground outline-none placeholder:text-text-muted/70"
+                value={loyaltySettingsForm.offerDescription}
+                maxLength={240}
+                onChange={(event) =>
+                  setLoyaltySettingsDraft({
+                    ...loyaltySettingsForm,
+                    offerDescription: event.target.value,
+                  })
+                }
+                placeholder="وصف اختياري للعرض أو المكافأة"
+              />
+            </label>
+
+            <p className="text-xs leading-6 text-text-muted sm:col-span-2">
+              تُحفظ القيم في هذا المتصفح فقط. هذا الوصف لا ينفذ خصمًا أو
+              استبدالًا، والإعدادات لا تغيّر احتساب النقاط عبر RPC ولا تُطبّق
+              على العمليات السابقة.
+            </p>
+
+            <div className="sm:col-span-2 sm:flex sm:justify-end">
+              <Button type="submit" className="w-full sm:w-auto">
+                حفظ إعدادات الولاء
+              </Button>
+            </div>
+          </form>
+        </Card>
+      )}
 
       {canManageStations && (
         <Card className="mb-8">
