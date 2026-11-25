@@ -33,6 +33,7 @@ import {
   recordTournamentMatchResult,
   tournamentFormats,
   tournamentFormatLabel,
+  tournamentMatchStatuses,
   tournamentStatuses,
   tournamentStatusLabel,
   updateTournamentAwards,
@@ -976,7 +977,7 @@ export default function AdminPage() {
     setTournamentsFeedback("");
     setTournamentsError("");
 
-    if (!canManageTournaments || !tournamentsLoaded) return;
+    if (!canManageTournaments) return;
 
     const title = tournamentDraft.title.trim();
     const game = tournamentDraft.game.trim();
@@ -1035,6 +1036,7 @@ export default function AdminPage() {
             Date.parse(left.scheduled_at) - Date.parse(right.scheduled_at)
         )
       );
+      setTournamentsLoaded(true);
       setTournamentDraft(emptyTournamentDraft);
       setTournamentsFeedback("تم إنشاء البطولة.");
     } catch (error: unknown) {
@@ -2055,10 +2057,6 @@ export default function AdminPage() {
             </Button>
           </div>
 
-          <p className="mb-4 rounded-lg border border-status-reserved/30 bg-status-reserved/10 px-4 py-3 text-sm leading-6 text-status-reserved">
-            عقد الواجهة مؤقت؛ يلزم تطبيق SQL للجداول والدوال وسياسات RLS في Supabase قبل الاستخدام.
-          </p>
-
           {tournamentsError && (
             <p
               role="alert"
@@ -2093,7 +2091,7 @@ export default function AdminPage() {
                     title: event.target.value,
                   })
                 }
-                disabled={!tournamentsLoaded || tournamentSaving}
+                disabled={tournamentSaving}
                 required
               />
             </label>
@@ -2107,7 +2105,7 @@ export default function AdminPage() {
                     game: event.target.value,
                   })
                 }
-                disabled={!tournamentsLoaded || tournamentSaving}
+                disabled={tournamentSaving}
                 required
               />
             </label>
@@ -2123,7 +2121,7 @@ export default function AdminPage() {
                     });
                   }
                 }}
-                disabled={!tournamentsLoaded || tournamentSaving}
+                disabled={tournamentSaving}
               >
                 {tournamentFormats.map((format) => (
                   <option key={format} value={format}>
@@ -2146,7 +2144,7 @@ export default function AdminPage() {
                     maxParticipants: event.target.value,
                   })
                 }
-                disabled={!tournamentsLoaded || tournamentSaving}
+                disabled={tournamentSaving}
                 required
               />
             </label>
@@ -2164,7 +2162,7 @@ export default function AdminPage() {
                     pointsWin: event.target.value,
                   })
                 }
-                disabled={!tournamentsLoaded || tournamentSaving}
+                disabled={tournamentSaving}
                 required
               />
             </label>
@@ -2182,7 +2180,7 @@ export default function AdminPage() {
                     pointsDraw: event.target.value,
                   })
                 }
-                disabled={!tournamentsLoaded || tournamentSaving}
+                disabled={tournamentSaving}
                 required
               />
             </label>
@@ -2200,7 +2198,7 @@ export default function AdminPage() {
                     pointsLoss: event.target.value,
                   })
                 }
-                disabled={!tournamentsLoaded || tournamentSaving}
+                disabled={tournamentSaving}
                 required
               />
             </label>
@@ -2218,7 +2216,7 @@ export default function AdminPage() {
                     entryFee: event.target.value,
                   })
                 }
-                disabled={!tournamentsLoaded || tournamentSaving}
+                disabled={tournamentSaving}
                 required
               />
             </label>
@@ -2236,7 +2234,7 @@ export default function AdminPage() {
                     prizeFirst: event.target.value,
                   })
                 }
-                disabled={!tournamentsLoaded || tournamentSaving}
+                disabled={tournamentSaving}
                 required
               />
             </label>
@@ -2254,7 +2252,7 @@ export default function AdminPage() {
                     prizeSecond: event.target.value,
                   })
                 }
-                disabled={!tournamentsLoaded || tournamentSaving}
+                disabled={tournamentSaving}
                 required
               />
             </label>
@@ -2272,7 +2270,7 @@ export default function AdminPage() {
                     prizeThird: event.target.value,
                   })
                 }
-                disabled={!tournamentsLoaded || tournamentSaving}
+                disabled={tournamentSaving}
                 required
               />
             </label>
@@ -2287,7 +2285,7 @@ export default function AdminPage() {
                     scheduledAt: event.target.value,
                   })
                 }
-                disabled={!tournamentsLoaded || tournamentSaving}
+                disabled={tournamentSaving}
                 required
               />
             </label>
@@ -2301,14 +2299,14 @@ export default function AdminPage() {
                     prize: event.target.value,
                   })
                 }
-                disabled={!tournamentsLoaded || tournamentSaving}
+                disabled={tournamentSaving}
               />
             </label>
             <div className="sm:col-span-2 lg:col-span-3 sm:flex sm:justify-end">
               <Button
                 type="submit"
                 className="w-full sm:w-auto"
-                disabled={!tournamentsLoaded || tournamentSaving}
+                disabled={tournamentSaving}
               >
                 {tournamentSaving ? "جارٍ الإنشاء..." : "إنشاء البطولة"}
               </Button>
@@ -2525,7 +2523,7 @@ export default function AdminPage() {
                 onChange={(event) =>
                   void selectTournamentForMatches(event.target.value)
                 }
-                disabled={!tournamentsLoaded || tournamentDetailsLoading}
+                disabled={tournamentDetailsLoading}
               >
                 <option value="">اختر بطولة</option>
                 {tournaments
@@ -2628,7 +2626,8 @@ export default function AdminPage() {
                         scoreA: "",
                         scoreB: "",
                       };
-                      const completed = match.status === "completed";
+                      const completed =
+                        match.status === tournamentMatchStatuses.completed;
                       const busy = tournamentBusyId === match.id;
 
                       return (

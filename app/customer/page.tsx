@@ -28,6 +28,7 @@ import {
   getTournamentStandings,
   getTournaments,
   toggleTournamentRegistration,
+  tournamentMatchStatuses,
   tournamentFormatLabel,
   tournamentStatusLabel,
   type Tournament,
@@ -1255,7 +1256,7 @@ export default function CustomerDashboard() {
             </Button>
           </div>
           <p className="mt-3 text-xs leading-6 text-text-muted">
-            يعتمد هذا القسم على جداول البطولات وسياسات RLS ودوال التسجيل في Supabase.
+            تتحدث بيانات البطولات والترتيب من Supabase.
           </p>
 
           {tournamentFeedback && (
@@ -1476,7 +1477,8 @@ export default function CustomerDashboard() {
                                   )}
                                 </span>
                                 <span className="admin-badge admin-badge-gold">
-                                  {match.status === "completed"
+                                  {match.status ===
+                                  tournamentMatchStatuses.completed
                                     ? `${match.score_a} - ${match.score_b}`
                                     : "مجدولة"}
                                 </span>

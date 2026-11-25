@@ -7,6 +7,10 @@ export const tournamentStatuses = [
   "completed",
   "cancelled",
 ] as const;
+export const tournamentMatchStatuses = {
+  scheduled: "scheduled",
+  completed: "completed",
+} as const;
 
 export type TournamentFormat = (typeof tournamentFormats)[number];
 export type TournamentStatus = (typeof tournamentStatuses)[number];
@@ -398,7 +402,7 @@ export async function createTournamentMatch(
       participant_b_id: participantBId,
       score_a: null,
       score_b: null,
-      status: "scheduled",
+      status: tournamentMatchStatuses.scheduled,
     })
     .select(matchSelect)
     .single();
@@ -492,7 +496,7 @@ export function getTournamentStandings(
   for (const match of matches) {
     if (
       match.tournament_id !== tournament.id ||
-      match.status !== "completed" ||
+      match.status !== tournamentMatchStatuses.completed ||
       match.score_a === null ||
       match.score_b === null
     ) {
