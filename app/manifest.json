@@ -1,0 +1,21 @@
+{
+  "name": "DIAMOND GAMING HUB",
+  "short_name": "DIAMOND",
+  "description": "DIAMOND GAMING HUB",
+  "lang": "ar",
+  "dir": "rtl",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#07070a",
+  "theme_color": "#07070a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

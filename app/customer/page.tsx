@@ -43,6 +43,13 @@ type LoyaltyTransaction = {
   created_at: string;
 };
 
+type MenuProduct = {
+  id: string;
+  name: string;
+  category: string | null;
+  selling_price: number;
+};
+
 function statusLabel(status: string) {
   const labels: Record<string, string> = {
     pending: "بانتظار التأكيد",
@@ -52,6 +59,23 @@ function statusLabel(status: string) {
   };
 
   return labels[status] || status;
+}
+
+function statusClass(status: string) {
+  const classes: Record<string, string> = {
+    pending: "admin-badge-reserved",
+    confirmed: "admin-badge-available",
+    cancelled: "admin-badge-danger",
+    completed: "admin-badge-gold",
+  };
+
+  return classes[status] || "admin-badge-neutral";
+}
+
+function productCategoryLabel(category: string | null) {
+  if (category === "ساخنة") return "مشروبات ساخنة";
+  if (category === "مأكولات") return "مأكولات وسناكات";
+  return "مشروبات";
 }
 
 function transactionLabel(transaction: LoyaltyTransaction) {
@@ -83,17 +107,53 @@ export default function CustomerDashboard() {
   const [profile, setProfile] = useState<CustomerProfile | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [stations, setStations] = useState<Station[]>([]);
+  const [menuProducts, setMenuProducts] = useState<MenuProduct[]>([]);
   const [loyaltyTransactions, setLoyaltyTransactions] = useState<
     LoyaltyTransaction[]
   >([]);
 
   const [loading, setLoading] = useState(true);
+  const [menuLoading, setMenuLoading] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [pageError, setPageError] = useState("");
+  const [menuError, setMenuError] = useState("");
   const [bookingMessage, setBookingMessage] = useState("");
   const [stationId, setStationId] = useState("");
   const [startAt, setStartAt] = useState("");
   const [endAt, setEndAt] = useState("");
+
+  const loadCustomerMenu = useCallback(async () => {
+    setMenuLoading(true);
+    setMenuError("");
+
+    try {
+      const { data, error } = await supabase
+        .from("products")
+        .select("id, name, category, selling_price")
+        .eq("is_active", true)
+        .gt("stock_quantity", 0)
+        .in("category", ["مشروبات", "ساخنة", "مأكولات"])
+        .order("category")
+        .order("name");
+
+      if (error) {
+        setMenuProducts([]);
+        setMenuError("تعذر تحميل قائمة المأكولات والمشروبات: " + error.message);
+        return;
+      }
+
+      setMenuProducts((data || []) as MenuProduct[]);
+    } catch (error: unknown) {
+      setMenuProducts([]);
+      setMenuError(
+        error instanceof Error
+          ? `تعذر تحميل قائمة المأكولات والمشروبات: ${error.message}`
+          : "تعذر تحميل قائمة المأكولات والمشروبات."
+      );
+    } finally {
+      setMenuLoading(false);
+    }
+  }, []);
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -118,6 +178,7 @@ export default function CustomerDashboard() {
       }
 
       setProfile(profileData[0] as CustomerProfile);
+      void loadCustomerMenu();
 
       const [
         bookingsResult,
@@ -147,7 +208,7 @@ export default function CustomerDashboard() {
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, [loadCustomerMenu, router]);
 
   useEffect(() => {
     void loadDashboard();
@@ -290,12 +351,17 @@ export default function CustomerDashboard() {
 
         <section className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="admin-stat-card rounded-xl border border-diamond-gold/20">
-            <p className="text-sm text-text-muted">نقاط الولاء</p>
-            <p className="admin-gradient-text mt-3 text-4xl font-extrabold">
-              {profile.points ?? 0}
-            </p>
-            <p className="mt-2 text-xs text-text-muted">
-              مجموع نقاط حسابك
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-sm text-text-muted">رصيد نقاط الولاء</p>
+                <p className="admin-gradient-text mt-3 text-4xl font-extrabold tabular-nums">
+                  {profile.points ?? 0}
+                </p>
+              </div>
+              <span className="admin-badge admin-badge-gold">للعرض</span>
+            </div>
+            <p className="mt-3 text-xs leading-6 text-text-muted">
+              يعرض هذا الرصيد وسجل النقاط أدناه دون استبدال.
             </p>
           </div>
 
@@ -360,6 +426,67 @@ export default function CustomerDashboard() {
                       <p className="mt-1 text-xs text-text-muted">نقطة</p>
                     </div>
                   </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section
+          className="admin-panel mt-8"
+          aria-labelledby="customer-menu-title"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2
+                id="customer-menu-title"
+                className="admin-gradient-text text-2xl font-bold"
+              >
+                المأكولات والمشروبات
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-text-muted">
+                الأصناف المتاحة وأسعارها في الصالة — للعرض فقط.
+              </p>
+            </div>
+            {!menuLoading && !menuError && (
+              <span className="admin-badge admin-badge-available">
+                {menuProducts.length} صنف متاح
+              </span>
+            )}
+          </div>
+
+          {menuLoading ? (
+            <p role="status" className="mt-5 text-sm text-text-muted">
+              جارٍ تحميل القائمة...
+            </p>
+          ) : menuError ? (
+            <p
+              role="alert"
+              className="mt-5 break-words rounded-xl border border-status-danger/40 bg-status-danger/10 p-4 text-sm leading-7 text-status-danger"
+            >
+              {menuError}
+            </p>
+          ) : menuProducts.length === 0 ? (
+            <div className="admin-empty-state mt-5 p-6 text-center text-sm text-text-muted">
+              لا توجد مأكولات أو مشروبات متاحة حالياً.
+            </div>
+          ) : (
+            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {menuProducts.map((product) => (
+                <article
+                  key={product.id}
+                  className="admin-stat-card rounded-xl border border-diamond-gold/20 p-4"
+                >
+                  <span className="admin-badge admin-badge-gold">
+                    {productCategoryLabel(product.category)}
+                  </span>
+                  <h3 className="mt-3 font-bold text-foreground">
+                    {product.name}
+                  </h3>
+                  <p className="mt-3 text-sm text-text-muted">السعر</p>
+                  <p className="admin-gradient-text mt-1 text-xl font-extrabold tabular-nums">
+                    {Number(product.selling_price).toLocaleString("en-US")} ل.س
+                  </p>
                 </article>
               ))}
             </div>
@@ -499,33 +626,41 @@ export default function CustomerDashboard() {
           ) : (
             <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
               {bookings.map((booking) => (
-                <article key={booking.id} className="admin-panel">
+                <article
+                  key={booking.id}
+                  className="admin-panel border border-diamond-gold/20"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h3 className="text-lg font-bold text-foreground">
                       {booking.station_name}
                     </h3>
                     <span
-                      className={`admin-badge ${
-                        booking.status === "cancelled"
-                          ? "admin-badge-danger"
-                          : booking.status === "pending"
-                            ? "admin-badge-reserved"
-                            : "admin-badge-available"
-                      }`}
+                      className={`admin-badge ${statusClass(booking.status)}`}
                     >
                       {statusLabel(booking.status)}
                     </span>
                   </div>
 
-                  <p className="mt-3 text-sm text-text-muted">
-                    نوع الجهاز: {booking.station_type}
-                  </p>
-                  <p className="mt-2 text-sm text-text-muted">
-                    البداية: {formatDate(booking.start_at)}
-                  </p>
-                  <p className="mt-2 text-sm text-text-muted">
-                    النهاية: {formatDate(booking.end_at)}
-                  </p>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <p className="rounded-lg bg-white/[0.03] p-3 text-sm text-text-muted">
+                      نوع الجهاز:{" "}
+                      <strong className="text-foreground">
+                        {booking.station_type}
+                      </strong>
+                    </p>
+                    <p className="rounded-lg bg-white/[0.03] p-3 text-sm text-text-muted">
+                      البداية:{" "}
+                      <strong className="text-foreground">
+                        {formatDate(booking.start_at)}
+                      </strong>
+                    </p>
+                    <p className="rounded-lg bg-white/[0.03] p-3 text-sm text-text-muted sm:col-span-2">
+                      النهاية:{" "}
+                      <strong className="text-foreground">
+                        {formatDate(booking.end_at)}
+                      </strong>
+                    </p>
+                  </div>
                 </article>
               ))}
             </div>
