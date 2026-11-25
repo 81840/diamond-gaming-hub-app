@@ -21,6 +21,19 @@ import {
   type LoyaltyRedemption,
   type LoyaltyReward,
 } from "@/lib/loyalty-rewards";
+import {
+  getTournamentMatches,
+  getTournamentParticipantName,
+  getTournamentParticipants,
+  getTournamentStandings,
+  getTournaments,
+  toggleTournamentRegistration,
+  tournamentFormatLabel,
+  tournamentStatusLabel,
+  type Tournament,
+  type TournamentMatch,
+  type TournamentParticipant,
+} from "@/lib/tournaments";
 import { Button } from "@/components/ui/button";
 import { DiamondLogo } from "@/components/ui/diamond-logo";
 import { Input } from "@/components/ui/input";
@@ -165,6 +178,13 @@ export default function CustomerDashboard() {
   const [loyaltyRedemptions, setLoyaltyRedemptions] = useState<
     LoyaltyRedemption[]
   >([]);
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const [tournamentParticipants, setTournamentParticipants] = useState<
+    TournamentParticipant[]
+  >([]);
+  const [tournamentMatches, setTournamentMatches] = useState<
+    TournamentMatch[]
+  >([]);
 
   const [loading, setLoading] = useState(true);
   const [menuLoading, setMenuLoading] = useState(true);
@@ -176,6 +196,15 @@ export default function CustomerDashboard() {
   const [redeemingRewardId, setRedeemingRewardId] = useState<string | null>(
     null
   );
+  const [tournamentsLoading, setTournamentsLoading] = useState(true);
+  const [tournamentDataError, setTournamentDataError] = useState("");
+  const [registrationBusyId, setRegistrationBusyId] = useState<string | null>(
+    null
+  );
+  const [tournamentFeedback, setTournamentFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
   const [customerOrdersLoading, setCustomerOrdersLoading] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [orderSubmitting, setOrderSubmitting] = useState(false);
@@ -350,6 +379,35 @@ export default function CustomerDashboard() {
     []
   );
 
+  const loadTournamentData = useCallback(async (): Promise<boolean> => {
+    setTournamentsLoading(true);
+    setTournamentDataError("");
+
+    try {
+      const [loadedTournaments, participants, matches] = await Promise.all([
+        getTournaments(),
+        getTournamentParticipants(),
+        getTournamentMatches(),
+      ]);
+      setTournaments(loadedTournaments);
+      setTournamentParticipants(participants);
+      setTournamentMatches(matches);
+      return true;
+    } catch (error: unknown) {
+      setTournaments([]);
+      setTournamentParticipants([]);
+      setTournamentMatches([]);
+      setTournamentDataError(
+        error instanceof Error
+          ? error.message
+          : "تعذر تحميل بيانات البطولات."
+      );
+      return false;
+    } finally {
+      setTournamentsLoading(false);
+    }
+  }, []);
+
   const loadCustomerOrders = useCallback(
     async (customerId: string): Promise<boolean> => {
       setCustomerOrdersLoading(true);
@@ -463,6 +521,7 @@ export default function CustomerDashboard() {
       void loadLoyaltyRedemptions(authData.user.id);
       void loadLoyaltySettings();
       void loadCustomerOrders(authData.user.id);
+      void loadTournamentData();
 
       const [
         bookingsResult,
@@ -499,6 +558,7 @@ export default function CustomerDashboard() {
     loadLoyaltyRedemptions,
     loadLoyaltyRewards,
     loadLoyaltySettings,
+    loadTournamentData,
     router,
   ]);
 
@@ -570,6 +630,79 @@ export default function CustomerDashboard() {
       });
     } finally {
       setRedeemingRewardId(null);
+    }
+  }
+
+  async function changeTournamentRegistration(
+    tournament: Tournament,
+    join: boolean
+  ) {
+    setTournamentFeedback(null);
+
+    if (!authUserId) {
+      setTournamentFeedback({
+        type: "error",
+        message: "تعذر التحقق من حسابك للتسجيل في البطولة.",
+      });
+      return;
+    }
+
+    const registeredCount = tournamentParticipants.filter(
+      (participant) => participant.tournament_id === tournament.id
+    ).length;
+    if (
+      join &&
+      tournament.status !== "upcoming"
+    ) {
+      setTournamentFeedback({
+        type: "error",
+        message: "التسجيل متاح للبطولات القادمة فقط.",
+      });
+      return;
+    }
+    if (join && registeredCount >= tournament.max_participants) {
+      setTournamentFeedback({
+        type: "error",
+        message: "اكتمل العدد الأقصى للمشاركين في هذه البطولة.",
+      });
+      return;
+    }
+    if (!join && tournament.status !== "upcoming") {
+      setTournamentFeedback({
+        type: "error",
+        message: "لا يمكن الانسحاب بعد بدء البطولة.",
+      });
+      return;
+    }
+    if (
+      !join &&
+      !window.confirm(`هل تريد الانسحاب من بطولة "${tournament.title}"؟`)
+    ) {
+      return;
+    }
+
+    setRegistrationBusyId(tournament.id);
+    try {
+      await toggleTournamentRegistration(tournament.id, join);
+      const refreshed = await loadTournamentData();
+      setTournamentFeedback({
+        type: refreshed ? "success" : "error",
+        message: refreshed
+          ? join
+            ? "تم تسجيلك في البطولة."
+            : "تم انسحابك من البطولة."
+          : "تم إرسال التغيير، لكن تعذر تحديث قائمة البطولات.",
+      });
+    } catch (error: unknown) {
+      setTournamentFeedback({
+        type: "error",
+        message:
+          error instanceof Error
+            ? error.message
+            : "تعذر تحديث التسجيل في البطولة.",
+      });
+    } finally {
+      setRegistrationBusyId(null);
     }
   }
 
@@ -1090,6 +1223,279 @@ export default function CustomerDashboard() {
               </ul>
             )}
           </div>
+        </section>
+
+        <section
+          className="admin-panel mt-8"
+          aria-labelledby="customer-tournaments-title"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-sm text-text-muted">المنافسات المباشرة</p>
+              <h2
+                id="customer-tournaments-title"
+                className="admin-gradient-text mt-1 text-2xl font-bold"
+              >
+                البطولات ولوحات الترتيب
+              </h2>
+            </div>
+            {!tournamentsLoading && !tournamentDataError && (
+              <span className="admin-badge admin-badge-gold">
+                {tournaments.filter((item) => item.status !== "cancelled").length}{" "}
+                بطولة
+              </span>
+            )}
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => void loadTournamentData()}
+              disabled={tournamentsLoading || registrationBusyId !== null}
+            >
+              {tournamentsLoading ? "جارٍ التحديث..." : "تحديث الترتيب"}
+            </Button>
+          </div>
+          <p className="mt-3 text-xs leading-6 text-text-muted">
+            يعتمد هذا القسم على جداول البطولات وسياسات RLS ودوال التسجيل في Supabase.
+          </p>
+
+          {tournamentFeedback && (
+            <p
+              role={tournamentFeedback.type === "error" ? "alert" : "status"}
+              className={`mt-4 rounded-lg border px-4 py-3 text-sm leading-6 ${
+                tournamentFeedback.type === "error"
+                  ? "border-status-danger/30 bg-status-danger/10 text-status-danger"
+                  : "border-status-available/30 bg-status-available/10 text-status-available"
+              }`}
+            >
+              {tournamentFeedback.message}
+            </p>
+          )}
+
+          {tournamentsLoading ? (
+            <p role="status" className="mt-5 text-sm text-text-muted">
+              جارٍ تحميل البطولات...
+            </p>
+          ) : tournamentDataError ? (
+            <p
+              role="alert"
+              className="mt-5 break-words rounded-lg border border-status-danger/30 bg-status-danger/10 px-4 py-3 text-sm leading-6 text-status-danger"
+            >
+              {tournamentDataError}
+            </p>
+          ) : tournaments.filter((item) => item.status !== "cancelled").length ===
+            0 ? (
+            <div className="admin-empty-state mt-5 p-6 text-center text-sm text-text-muted">
+              لا توجد بطولات متاحة حالياً.
+            </div>
+          ) : (
+            <div className="mt-5 grid gap-5">
+              {tournaments
+                .filter((item) => item.status !== "cancelled")
+                .map((tournament) => {
+                  const participants = tournamentParticipants.filter(
+                    (participant) =>
+                      participant.tournament_id === tournament.id
+                  );
+                  const matches = tournamentMatches.filter(
+                    (match) => match.tournament_id === tournament.id
+                  );
+                  const standings = getTournamentStandings(
+                    tournament,
+                    tournamentParticipants,
+                    tournamentMatches
+                  );
+                  const isRegistered = participants.some(
+                    (participant) =>
+                      participant.customer_id === authUserId
+                  );
+                  const isFull =
+                    participants.length >= tournament.max_participants;
+                  const canRegister = tournament.status === "upcoming";
+
+                  return (
+                    <article
+                      key={tournament.id}
+                      className="rounded-xl border border-diamond-gold/20 bg-white/[0.03] p-4 sm:p-5"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-heading text-lg font-bold text-foreground">
+                              {tournament.title}
+                            </h3>
+                            <span className="admin-badge admin-badge-gold">
+                              {tournamentFormatLabel(tournament.format)}
+                            </span>
+                            <span
+                              className={`admin-badge ${
+                                tournament.status === "ongoing"
+                                  ? "admin-badge-available"
+                                  : tournament.status === "completed"
+                                    ? "admin-badge-neutral"
+                                    : "admin-badge-reserved"
+                              }`}
+                            >
+                              {tournamentStatusLabel(tournament.status)}
+                            </span>
+                          </div>
+                          <p className="mt-2 text-sm text-text-muted">
+                            {tournament.game} ·{" "}
+                            {new Date(tournament.scheduled_at).toLocaleString(
+                              "ar-SY"
+                            )}
+                          </p>
+                          <p className="mt-1 text-xs leading-6 text-text-muted">
+                            المشاركون {participants.length}/
+                            {tournament.max_participants} · رسوم الاشتراك{" "}
+                            {tournament.entry_fee.toLocaleString("en-US")} ل.س
+                          </p>
+                          <p className="mt-1 text-xs leading-6 text-diamond-gold">
+                            الجوائز: الأول{" "}
+                            {tournament.prize_first.toLocaleString("en-US")}، الثاني{" "}
+                            {tournament.prize_second.toLocaleString("en-US")}، الثالث{" "}
+                            {tournament.prize_third.toLocaleString("en-US")} ل.س
+                          </p>
+                          {tournament.prize && (
+                            <p className="mt-1 text-sm leading-6 text-text-muted">
+                              {tournament.prize}
+                            </p>
+                          )}
+                        </div>
+
+                        {canRegister ? (
+                          <Button
+                            type="button"
+                            variant={isRegistered ? "secondary" : "primary"}
+                            onClick={() =>
+                              void changeTournamentRegistration(
+                                tournament,
+                                !isRegistered
+                              )
+                            }
+                            disabled={
+                              registrationBusyId !== null ||
+                              tournamentsLoading ||
+                              (!isRegistered && isFull)
+                            }
+                          >
+                            {registrationBusyId === tournament.id
+                              ? "جارٍ التحديث..."
+                              : isRegistered
+                                ? "انسحاب"
+                                : isFull
+                                  ? "اكتمل العدد"
+                                  : "انضمام"}
+                          </Button>
+                        ) : (
+                          <span className="admin-badge admin-badge-neutral">
+                            التسجيل مغلق
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="mt-6 border-t border-diamond-gold/15 pt-5">
+                        <h4 className="font-heading font-bold text-foreground">
+                          لوحة الترتيب
+                        </h4>
+                        {standings.length === 0 ? (
+                          <p className="mt-3 text-sm text-text-muted">
+                            لم يُسجّل مشاركون في هذه البطولة بعد.
+                          </p>
+                        ) : (
+                          <div className="mt-3 overflow-x-auto rounded-xl border border-diamond-gold/20">
+                            <table className="w-full min-w-[720px] text-sm">
+                              <thead className="bg-white/[0.04] text-text-muted">
+                                <tr>
+                                  <th className="p-3 text-start">الترتيب</th>
+                                  <th className="p-3 text-start">اللاعب</th>
+                                  <th className="p-3 text-center">لعب</th>
+                                  <th className="p-3 text-center">فوز</th>
+                                  <th className="p-3 text-center">تعادل</th>
+                                  <th className="p-3 text-center">خسارة</th>
+                                  <th className="p-3 text-center">الفارق</th>
+                                  <th className="p-3 text-center">النقاط</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {standings.map((standing) => (
+                                  <tr
+                                    key={standing.participant_id}
+                                    className="border-t border-diamond-gold/10"
+                                  >
+                                    <td className="p-3 font-bold text-diamond-gold">
+                                      {standing.rank}
+                                    </td>
+                                    <td className="p-3 text-foreground">
+                                      {standing.player}
+                                    </td>
+                                    <td className="p-3 text-center">
+                                      {standing.played}
+                                    </td>
+                                    <td className="p-3 text-center">
+                                      {standing.wins}
+                                    </td>
+                                    <td className="p-3 text-center">
+                                      {standing.draws}
+                                    </td>
+                                    <td className="p-3 text-center">
+                                      {standing.losses}
+                                    </td>
+                                    <td className="p-3 text-center">
+                                      {standing.diff}
+                                    </td>
+                                    <td className="p-3 text-center font-bold">
+                                      {standing.points}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="mt-6 border-t border-diamond-gold/15 pt-5">
+                        <h4 className="font-heading font-bold text-foreground">
+                          جدول المباريات
+                        </h4>
+                        {matches.length === 0 ? (
+                          <p className="mt-3 text-sm text-text-muted">
+                            لم تُجدول مباريات لهذه البطولة بعد.
+                          </p>
+                        ) : (
+                          <ul className="mt-3 space-y-2">
+                            {matches.map((match) => (
+                              <li
+                                key={match.id}
+                                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-diamond-gold/10 px-3 py-3 text-sm"
+                              >
+                                <span className="text-foreground">
+                                  {getTournamentParticipantName(
+                                    match.participant_a_id,
+                                    tournamentParticipants
+                                  )}
+                                </span>
+                                <span className="admin-badge admin-badge-gold">
+                                  {match.status === "completed"
+                                    ? `${match.score_a} - ${match.score_b}`
+                                    : "مجدولة"}
+                                </span>
+                                <span className="text-foreground">
+                                  {getTournamentParticipantName(
+                                    match.participant_b_id,
+                                    tournamentParticipants
+                                  )}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+            </div>
+          )}
         </section>
 
         <section
