@@ -152,16 +152,19 @@ export default function CustomerDashboard() {
   const [loyaltyTransactions, setLoyaltyTransactions] = useState<
     LoyaltyTransaction[]
   >([]);
+  const [loyaltyPoints, setLoyaltyPoints] = useState(0);
 
   const [loading, setLoading] = useState(true);
   const [menuLoading, setMenuLoading] = useState(true);
   const [loyaltySettingsLoading, setLoyaltySettingsLoading] = useState(true);
+  const [loyaltyPointsLoading, setLoyaltyPointsLoading] = useState(false);
   const [customerOrdersLoading, setCustomerOrdersLoading] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [orderSubmitting, setOrderSubmitting] = useState(false);
   const [pageError, setPageError] = useState("");
   const [menuError, setMenuError] = useState("");
   const [loyaltySettingsError, setLoyaltySettingsError] = useState("");
+  const [loyaltyPointsError, setLoyaltyPointsError] = useState("");
   const [customerOrdersError, setCustomerOrdersError] = useState("");
   const [orderFeedback, setOrderFeedback] = useState<{
     type: "success" | "error";
@@ -217,6 +220,40 @@ export default function CustomerDashboard() {
       );
     } finally {
       setMenuLoading(false);
+    }
+  }, []);
+
+  const loadLoyaltyPoints = useCallback(async (customerId: string) => {
+    setLoyaltyPointsLoading(true);
+    setLoyaltyPointsError("");
+
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("loyalty_points")
+        .eq("id", customerId)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!data) throw new Error("لم يُعثر على ملف حسابك.");
+
+      const points = data.loyalty_points === null
+        ? 0
+        : Number(data.loyalty_points);
+      if (!Number.isSafeInteger(points) || points < 0) {
+        throw new Error("قيمة رصيد النقاط غير صالحة.");
+      }
+
+      setLoyaltyPoints(points);
+    } catch (error: unknown) {
+      setLoyaltyPoints(0);
+      setLoyaltyPointsError(
+        error instanceof Error
+          ? `تعذر تحميل رصيد نقاط الولاء: ${error.message}`
+          : "تعذر تحميل رصيد نقاط الولاء."
+      );
+    } finally {
+      setLoyaltyPointsLoading(false);
     }
   }, []);
 
@@ -328,6 +365,7 @@ export default function CustomerDashboard() {
       setProfile(profileData[0] as CustomerProfile);
       setAuthUserId(authData.user.id);
       void loadCustomerMenu();
+      void loadLoyaltyPoints(authData.user.id);
       void loadLoyaltySettings();
       void loadCustomerOrders(authData.user.id);
 
@@ -362,6 +400,7 @@ export default function CustomerDashboard() {
   }, [
     loadCustomerMenu,
     loadCustomerOrders,
+    loadLoyaltyPoints,
     loadLoyaltySettings,
     router,
   ]);
@@ -591,16 +630,29 @@ export default function CustomerDashboard() {
           <div className="admin-stat-card rounded-xl border border-diamond-gold/20">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-sm text-text-muted">رصيد نقاط الولاء</p>
+                <p className="text-sm text-text-muted">
+                  رصيد نقاط الولاء الحالي
+                </p>
                 <p className="admin-gradient-text mt-3 text-4xl font-extrabold tabular-nums">
-                  {profile.points ?? 0}
+                  {loyaltyPointsLoading ? "…" : loyaltyPoints}
+                  <span className="ms-2 text-base font-semibold text-text-muted">
+                    نقطة
+                  </span>
                 </p>
               </div>
-              <span className="admin-badge admin-badge-gold">للعرض</span>
+              <span className="admin-badge admin-badge-gold">الرصيد الحالي</span>
             </div>
             <p className="mt-3 text-xs leading-6 text-text-muted">
-              يعرض هذا الرصيد وسجل النقاط أدناه دون استبدال.
+              الرصيد الفعلي من حسابك، ويظهر 0 عند عدم وجود نقاط.
             </p>
+            {loyaltyPointsError && (
+              <p
+                role="alert"
+                className="mt-3 text-xs leading-6 text-status-danger"
+              >
+                {loyaltyPointsError}
+              </p>
+            )}
           </div>
 
           <div className="admin-stat-card rounded-xl border border-diamond-gold/20">
@@ -666,10 +718,26 @@ export default function CustomerDashboard() {
                 تفاصيل النقاط المكتسبة من جلسات اللعب ومشتريات المنتجات.
               </p>
             </div>
-            <span className="admin-badge admin-badge-gold">
-              {loyaltyTransactions.length} عملية
-            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="admin-badge admin-badge-gold">
+                {loyaltyTransactions.length} عملية
+              </span>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled
+                aria-describedby="loyalty-redemption-unavailable"
+              >
+                تبديل 100 نقطة
+              </Button>
+            </div>
           </div>
+          <p
+            id="loyalty-redemption-unavailable"
+            className="mt-3 text-xs leading-6 text-text-muted"
+          >
+            تبديل النقاط غير متاح حالياً؛ يتطلب آلية آمنة للتحقق من الرصيد والخصم.
+          </p>
 
           {loyaltyTransactions.length === 0 ? (
             <div className="admin-empty-state mt-5 p-6 text-center text-sm text-text-muted">
