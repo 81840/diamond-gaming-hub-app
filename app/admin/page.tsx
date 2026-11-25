@@ -12,6 +12,13 @@ import {
   parseLoyaltySettings,
   type LoyaltySettings,
 } from "@/lib/loyalty-settings";
+import {
+  customerOrderStatuses,
+  isCustomerOrderStatus,
+  parseCustomerOrders,
+  type CustomerOrder,
+  type CustomerOrderStatus,
+} from "@/lib/customer-orders";
 import { AppShell } from "@/components/ui/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -48,6 +55,26 @@ type LoyaltySettingsDraft = {
   rewardDescription: string;
 };
 
+function customerOrderStatusLabel(status: string) {
+  const labels: Record<string, string> = {
+    pending: "بانتظار التجهيز",
+    preparing: "قيد التجهيز",
+    delivered: "تم التسليم",
+    cancelled: "ملغي",
+  };
+
+  return labels[status] || status;
+}
+
+function customerOrderStatusVariant(
+  status: string
+): "available" | "danger" | "gold" | "neutral" | "reserved" {
+  if (status === "delivered") return "available";
+  if (status === "cancelled") return "danger";
+  if (status === "preparing") return "gold";
+  return "reserved";
+}
+
 export default function AdminPage() {
   const router = useRouter();
 
@@ -55,7 +82,18 @@ export default function AdminPage() {
   const [role, setRole] = useState<UserRole>("cashier");
   const [stations, setStations] = useState<Station[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [customerOrders, setCustomerOrders] = useState<CustomerOrder[]>([]);
+  const [orderStatusDrafts, setOrderStatusDrafts] = useState<
+    Record<string, CustomerOrderStatus>
+  >({});
   const [loading, setLoading] = useState(true);
+  const [customerOrdersLoading, setCustomerOrdersLoading] = useState(true);
+  const [customerOrdersError, setCustomerOrdersError] = useState("");
+  const [customerOrdersFeedback, setCustomerOrdersFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -148,6 +186,49 @@ export default function AdminPage() {
     setBookings((bookingData || []) as Booking[]);
   }
 
+  async function loadCustomerOrders(): Promise<boolean> {
+    setCustomerOrdersLoading(true);
+    setCustomerOrdersError("");
+
+    try {
+      const { data, error } = await supabase
+        .from("customer_orders")
+        .select(
+          "id, customer_id, reservation_id, items, total_amount, notes, status, created_at"
+        )
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      if (error) {
+        setCustomerOrders([]);
+        setCustomerOrdersError(
+          "تعذر تحميل الطلبات الواردة: " + error.message
+        );
+        return false;
+      }
+
+      const orders = parseCustomerOrders(data);
+      if (!orders) {
+        setCustomerOrders([]);
+        setCustomerOrdersError("تعذر قراءة بيانات الطلبات الواردة.");
+        return false;
+      }
+
+      setCustomerOrders(orders);
+      return true;
+    } catch (error: unknown) {
+      setCustomerOrders([]);
+      setCustomerOrdersError(
+        error instanceof Error
+          ? "تعذر تحميل الطلبات الواردة: " + error.message
+          : "تعذر تحميل الطلبات الواردة."
+      );
+      return false;
+    } finally {
+      setCustomerOrdersLoading(false);
+    }
+  }
+
   async function loadLoyaltySettings(): Promise<LoyaltySettings | null> {
     setLoyaltySettingsLoading(true);
     setLoyaltySettingsLoaded(false);
@@ -226,7 +307,7 @@ export default function AdminPage() {
         await loadLoyaltySettings();
       }
 
-      await loadStations();
+      await Promise.all([loadStations(), loadCustomerOrders()]);
       setLoading(false);
     }
 
@@ -327,6 +408,67 @@ export default function AdminPage() {
 
     setSuccess("تم حذف الجهاز.");
     await loadStations();
+  }
+
+  async function updateCustomerOrderStatus(order: CustomerOrder) {
+    if (!["owner", "admin", "cashier"].includes(role)) {
+      setCustomerOrdersFeedback({
+        type: "error",
+        message: "ليس لديك صلاحية تحديث حالة الطلب.",
+      });
+      return;
+    }
+
+    const status = orderStatusDrafts[order.id] || order.status;
+    if (!isCustomerOrderStatus(status)) {
+      setCustomerOrdersFeedback({
+        type: "error",
+        message: "حالة الطلب المختارة غير صالحة.",
+      });
+      return;
+    }
+
+    setCustomerOrdersFeedback(null);
+    setUpdatingOrderId(order.id);
+
+    try {
+      const { error } = await supabase
+        .from("customer_orders")
+        .update({ status })
+        .eq("id", order.id);
+
+      if (error) {
+        setCustomerOrdersFeedback({
+          type: "error",
+          message: "تعذر تحديث حالة الطلب: " + error.message,
+        });
+        return;
+      }
+
+      setOrderStatusDrafts((current) => {
+        const next = { ...current };
+        delete next[order.id];
+        return next;
+      });
+
+      const refreshed = await loadCustomerOrders();
+      setCustomerOrdersFeedback({
+        type: refreshed ? "success" : "error",
+        message: refreshed
+          ? "تم تحديث حالة الطلب."
+          : "تم التحديث، لكن تعذر إعادة تحميل قائمة الطلبات.",
+      });
+    } catch (error: unknown) {
+      setCustomerOrdersFeedback({
+        type: "error",
+        message:
+          error instanceof Error
+            ? "تعذر تحديث حالة الطلب: " + error.message
+            : "تعذر تحديث حالة الطلب.",
+      });
+    } finally {
+      setUpdatingOrderId(null);
+    }
   }
 
   async function saveLoyaltySettings(event: FormEvent<HTMLFormElement>) {
@@ -826,6 +968,177 @@ export default function AdminPage() {
             </form>
           )}
         </Card>
+      )}
+
+      {["owner", "admin", "cashier"].includes(role) && (
+        <section className="mb-8">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-sm text-text-muted">طلبات الزبائن</p>
+              <h2 className="admin-gradient-text mt-1 font-heading text-xl font-bold">
+                الطلبات الواردة
+              </h2>
+            </div>
+            <div className="flex items-center gap-3">
+              <Badge variant="gold">{customerOrders.length} طلب</Badge>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => void loadCustomerOrders()}
+                disabled={
+                  customerOrdersLoading || updatingOrderId !== null
+                }
+              >
+                {customerOrdersLoading ? "جارٍ التحديث..." : "تحديث القائمة"}
+              </Button>
+            </div>
+          </div>
+
+          {customerOrdersError && (
+            <p
+              role="alert"
+              className="mb-4 rounded-lg border border-status-danger/30 bg-status-danger/10 px-4 py-3 text-sm leading-6 text-status-danger"
+            >
+              {customerOrdersError}
+            </p>
+          )}
+
+          {customerOrdersFeedback && (
+            <p
+              role={
+                customerOrdersFeedback.type === "error" ? "alert" : "status"
+              }
+              className={`mb-4 rounded-lg border px-4 py-3 text-sm leading-6 ${
+                customerOrdersFeedback.type === "error"
+                  ? "border-status-danger/30 bg-status-danger/10 text-status-danger"
+                  : "border-status-available/30 bg-status-available/10 text-status-available"
+              }`}
+            >
+              {customerOrdersFeedback.message}
+            </p>
+          )}
+
+          {customerOrdersLoading ? (
+            <Card className="text-center text-sm text-text-muted">
+              جارٍ تحميل الطلبات الواردة...
+            </Card>
+          ) : customerOrdersError ? null : customerOrders.length === 0 ? (
+            <EmptyState
+              title="لا توجد طلبات واردة."
+              description="ستظهر طلبات الزبائن هنا عند إرسالها."
+            />
+          ) : (
+            <div className="grid gap-4 xl:grid-cols-2">
+              {customerOrders.map((order) => {
+                const linkedBooking = bookings.find(
+                  (booking) => booking.id === order.reservation_id
+                );
+                const linkedStation = stations.find(
+                  (station) => station.id === linkedBooking?.station_id
+                );
+                const selectedStatus =
+                  orderStatusDrafts[order.id] || order.status;
+
+                return (
+                  <Card key={order.id} className="grid gap-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <h3 className="font-heading font-bold text-foreground">
+                          طلب #{order.id.slice(0, 8)}
+                        </h3>
+                        <p className="mt-1 text-xs text-text-muted">
+                          {new Date(order.created_at).toLocaleString("ar")}
+                        </p>
+                      </div>
+                      <Badge variant={customerOrderStatusVariant(order.status)}>
+                        {customerOrderStatusLabel(order.status)}
+                      </Badge>
+                    </div>
+
+                    <p className="text-xs text-text-muted">
+                      معرّف الزبون: {order.customer_id.slice(0, 8)}
+                    </p>
+
+                    <ul className="space-y-2 border-y border-diamond-gold/15 py-3 text-sm">
+                      {order.items.map((item) => (
+                        <li
+                          key={`${order.id}-${item.product_id}`}
+                          className="flex justify-between gap-3 text-text-muted"
+                        >
+                          <span>
+                            {item.name} × {item.quantity}
+                          </span>
+                          <span className="shrink-0 text-foreground">
+                            {(item.unit_price * item.quantity).toLocaleString(
+                              "en-US"
+                            )}{" "}
+                            ل.س
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <div className="flex flex-wrap justify-between gap-3">
+                      <p className="font-bold text-diamond-gold">
+                        الإجمالي:{" "}
+                        {Number(order.total_amount).toLocaleString("en-US")} ل.س
+                      </p>
+                      {order.reservation_id && (
+                        <p className="text-sm text-text-muted">
+                          الحجز: {linkedStation?.name || "حجز مرتبط"}
+                        </p>
+                      )}
+                    </div>
+
+                    {order.notes && (
+                      <p className="rounded-lg bg-white/[0.04] p-3 text-sm leading-6 text-text-muted">
+                        ملاحظة: {order.notes}
+                      </p>
+                    )}
+
+                    <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+                      <label className="grid gap-2 text-sm font-medium text-text-muted">
+                        تحديث حالة الطلب
+                        <Select
+                          value={selectedStatus}
+                          onChange={(event) => {
+                            const nextStatus = event.target.value;
+                            if (isCustomerOrderStatus(nextStatus)) {
+                              setOrderStatusDrafts((current) => ({
+                                ...current,
+                                [order.id]: nextStatus,
+                              }));
+                            }
+                          }}
+                          disabled={updatingOrderId !== null}
+                        >
+                          {customerOrderStatuses.map((status) => (
+                            <option key={status} value={status}>
+                              {customerOrderStatusLabel(status)}
+                            </option>
+                          ))}
+                        </Select>
+                      </label>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => void updateCustomerOrderStatus(order)}
+                        disabled={
+                          updatingOrderId !== null ||
+                          selectedStatus === order.status
+                        }
+                      >
+                        {updatingOrderId === order.id
+                          ? "جارٍ الحفظ..."
+                          : "حفظ الحالة"}
+                      </Button>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </section>
       )}
 
       {canManageStations && (

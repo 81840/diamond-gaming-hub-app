@@ -8,6 +8,11 @@ import {
   parseLoyaltySettings,
   type LoyaltySettings,
 } from "@/lib/loyalty-settings";
+import {
+  parseCustomerOrders,
+  type CustomerOrder,
+  type CustomerOrderItem,
+} from "@/lib/customer-orders";
 import { Button } from "@/components/ui/button";
 import { DiamondLogo } from "@/components/ui/diamond-logo";
 import { Input } from "@/components/ui/input";
@@ -52,6 +57,7 @@ type MenuProduct = {
   name: string;
   category: string | null;
   selling_price: number;
+  stock_quantity: number;
 };
 
 function statusLabel(status: string) {
@@ -84,6 +90,28 @@ function productCategoryLabel(category: string | null) {
   return category?.trim() || "غير محدد";
 }
 
+function customerOrderStatusLabel(status: string) {
+  const labels: Record<string, string> = {
+    pending: "بانتظار التجهيز",
+    preparing: "قيد التجهيز",
+    delivered: "تم التسليم",
+    cancelled: "ملغي",
+  };
+
+  return labels[status] || status;
+}
+
+function customerOrderStatusClass(status: string) {
+  const classes: Record<string, string> = {
+    pending: "admin-badge-reserved",
+    preparing: "admin-badge-gold",
+    delivered: "admin-badge-available",
+    cancelled: "admin-badge-danger",
+  };
+
+  return classes[status] || "admin-badge-neutral";
+}
+
 function transactionLabel(transaction: LoyaltyTransaction) {
   const description = transaction.description?.trim();
 
@@ -111,9 +139,14 @@ export default function CustomerDashboard() {
   const router = useRouter();
 
   const [profile, setProfile] = useState<CustomerProfile | null>(null);
+  const [authUserId, setAuthUserId] = useState<string | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [stations, setStations] = useState<Station[]>([]);
   const [menuProducts, setMenuProducts] = useState<MenuProduct[]>([]);
+  const [customerOrders, setCustomerOrders] = useState<CustomerOrder[]>([]);
+  const [orderQuantities, setOrderQuantities] = useState<
+    Record<string, string>
+  >({});
   const [loyaltySettings, setLoyaltySettings] =
     useState<LoyaltySettings | null>(null);
   const [loyaltyTransactions, setLoyaltyTransactions] = useState<
@@ -123,14 +156,37 @@ export default function CustomerDashboard() {
   const [loading, setLoading] = useState(true);
   const [menuLoading, setMenuLoading] = useState(true);
   const [loyaltySettingsLoading, setLoyaltySettingsLoading] = useState(true);
+  const [customerOrdersLoading, setCustomerOrdersLoading] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
+  const [orderSubmitting, setOrderSubmitting] = useState(false);
   const [pageError, setPageError] = useState("");
   const [menuError, setMenuError] = useState("");
   const [loyaltySettingsError, setLoyaltySettingsError] = useState("");
+  const [customerOrdersError, setCustomerOrdersError] = useState("");
+  const [orderFeedback, setOrderFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
   const [bookingMessage, setBookingMessage] = useState("");
   const [stationId, setStationId] = useState("");
   const [startAt, setStartAt] = useState("");
   const [endAt, setEndAt] = useState("");
+  const [orderReservationId, setOrderReservationId] = useState("");
+  const [orderNotes, setOrderNotes] = useState("");
+
+  const selectedOrderItems = menuProducts.flatMap((product) => {
+    const quantity = Number(orderQuantities[product.id] || "0");
+    return Number.isSafeInteger(quantity) && quantity > 0
+      ? [{ product, quantity }]
+      : [];
+  });
+  const orderTotal = selectedOrderItems.reduce(
+    (total, item) => total + Number(item.product.selling_price) * item.quantity,
+    0
+  );
+  const orderableBookings = bookings.filter((booking) =>
+    ["pending", "confirmed"].includes(booking.status)
+  );
 
   const loadCustomerMenu = useCallback(async () => {
     setMenuLoading(true);
@@ -139,7 +195,7 @@ export default function CustomerDashboard() {
     try {
       const { data, error } = await supabase
         .from("products")
-        .select("id, name, category, selling_price")
+        .select("id, name, category, selling_price, stock_quantity")
         .eq("is_active", true)
         .gt("stock_quantity", 0)
         .order("category")
@@ -163,6 +219,52 @@ export default function CustomerDashboard() {
       setMenuLoading(false);
     }
   }, []);
+
+  const loadCustomerOrders = useCallback(
+    async (customerId: string): Promise<boolean> => {
+      setCustomerOrdersLoading(true);
+      setCustomerOrdersError("");
+
+      try {
+        const { data, error } = await supabase
+          .from("customer_orders")
+          .select(
+            "id, customer_id, reservation_id, items, total_amount, notes, status, created_at"
+          )
+          .eq("customer_id", customerId)
+          .order("created_at", { ascending: false });
+
+        if (error) {
+          setCustomerOrders([]);
+          setCustomerOrdersError(
+            "تعذر تحميل طلباتك: " + error.message
+          );
+          return false;
+        }
+
+        const orders = parseCustomerOrders(data);
+        if (!orders) {
+          setCustomerOrders([]);
+          setCustomerOrdersError("تعذر قراءة بيانات الطلبات.");
+          return false;
+        }
+
+        setCustomerOrders(orders);
+        return true;
+      } catch (error: unknown) {
+        setCustomerOrders([]);
+        setCustomerOrdersError(
+          error instanceof Error
+            ? "تعذر تحميل طلباتك: " + error.message
+            : "تعذر تحميل طلباتك."
+        );
+        return false;
+      } finally {
+        setCustomerOrdersLoading(false);
+      }
+    },
+    []
+  );
 
   const loadLoyaltySettings = useCallback(async () => {
     setLoyaltySettingsLoading(true);
@@ -224,8 +326,10 @@ export default function CustomerDashboard() {
       }
 
       setProfile(profileData[0] as CustomerProfile);
+      setAuthUserId(authData.user.id);
       void loadCustomerMenu();
       void loadLoyaltySettings();
+      void loadCustomerOrders(authData.user.id);
 
       const [
         bookingsResult,
@@ -255,7 +359,12 @@ export default function CustomerDashboard() {
     } finally {
       setLoading(false);
     }
-  }, [loadCustomerMenu, loadLoyaltySettings, router]);
+  }, [
+    loadCustomerMenu,
+    loadCustomerOrders,
+    loadLoyaltySettings,
+    router,
+  ]);
 
   useEffect(() => {
     void loadDashboard();
@@ -319,6 +428,88 @@ export default function CustomerDashboard() {
       );
     } finally {
       setBookingLoading(false);
+    }
+  }
+
+  async function submitCustomerOrder(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setOrderFeedback(null);
+
+    if (!authUserId) {
+      setOrderFeedback({
+        type: "error",
+        message: "تعذر التحقق من حسابك. أعد تسجيل الدخول ثم حاول مجددًا.",
+      });
+      return;
+    }
+
+    if (selectedOrderItems.length === 0) {
+      setOrderFeedback({
+        type: "error",
+        message: "اختر صنفًا واحدًا على الأقل وحدد كميته.",
+      });
+      return;
+    }
+
+    const unavailableItem = selectedOrderItems.find(
+      ({ product, quantity }) => quantity > product.stock_quantity
+    );
+    if (unavailableItem) {
+      setOrderFeedback({
+        type: "error",
+        message: `الكمية المطلوبة من "${unavailableItem.product.name}" تتجاوز المتاح.`,
+      });
+      return;
+    }
+
+    const items: CustomerOrderItem[] = selectedOrderItems.map(
+      ({ product, quantity }) => ({
+        product_id: product.id,
+        name: product.name,
+        quantity,
+        unit_price: Number(product.selling_price),
+      })
+    );
+
+    setOrderSubmitting(true);
+    try {
+      const { error } = await supabase.from("customer_orders").insert({
+        customer_id: authUserId,
+        reservation_id: orderReservationId || null,
+        items,
+        total_amount: Number(orderTotal.toFixed(2)),
+        notes: orderNotes.trim() || null,
+      });
+
+      if (error) {
+        setOrderFeedback({
+          type: "error",
+          message: "تعذر إرسال الطلب: " + error.message,
+        });
+        return;
+      }
+
+      setOrderQuantities({});
+      setOrderReservationId("");
+      setOrderNotes("");
+
+      const refreshed = await loadCustomerOrders(authUserId);
+      setOrderFeedback({
+        type: "success",
+        message: refreshed
+          ? "تم إرسال طلبك بنجاح."
+          : "تم إرسال الطلب، لكن تعذر تحديث قائمة الطلبات. أعد تحميل الصفحة.",
+      });
+    } catch (error: unknown) {
+      setOrderFeedback({
+        type: "error",
+        message:
+          error instanceof Error
+            ? "تعذر إرسال الطلب: " + error.message
+            : "تعذر إرسال الطلب. حاول مجددًا.",
+      });
+    } finally {
+      setOrderSubmitting(false);
     }
   }
 
@@ -560,24 +751,216 @@ export default function CustomerDashboard() {
               لا توجد مأكولات أو مشروبات متاحة حالياً.
             </div>
           ) : (
-            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {menuProducts.map((product) => (
-                <article
-                  key={product.id}
-                  className="admin-stat-card rounded-xl border border-diamond-gold/20 p-4"
+            <form onSubmit={submitCustomerOrder} className="mt-5">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {menuProducts.map((product) => (
+                  <article
+                    key={product.id}
+                    className="admin-stat-card rounded-xl border border-diamond-gold/20 p-4"
+                  >
+                    <span className="admin-badge admin-badge-gold">
+                      {productCategoryLabel(product.category)}
+                    </span>
+                    <h3 className="mt-3 font-bold text-foreground">
+                      {product.name}
+                    </h3>
+                    <p className="mt-3 text-sm text-text-muted">السعر</p>
+                    <p className="admin-gradient-text mt-1 text-xl font-extrabold tabular-nums">
+                      {Number(product.selling_price).toLocaleString("en-US")} ل.س
+                    </p>
+                    <label className="mt-4 grid gap-2 text-sm font-semibold text-text-muted">
+                      الكمية
+                      <Input
+                        type="number"
+                        min="0"
+                        max={product.stock_quantity}
+                        step="1"
+                        inputMode="numeric"
+                        value={orderQuantities[product.id] ?? ""}
+                        onChange={(event) =>
+                          setOrderQuantities((current) => ({
+                            ...current,
+                            [product.id]: event.target.value,
+                          }))
+                        }
+                        disabled={orderSubmitting}
+                        placeholder="0"
+                      />
+                    </label>
+                  </article>
+                ))}
+              </div>
+
+              <div className="mt-5 grid gap-4 rounded-xl border border-diamond-gold/20 bg-white/[0.03] p-4 sm:grid-cols-2">
+                <label className="grid gap-2 text-sm font-semibold text-text-muted">
+                  ربط اختياري بحجز قائم
+                  <Select
+                    value={orderReservationId}
+                    onChange={(event) =>
+                      setOrderReservationId(event.target.value)
+                    }
+                    disabled={orderSubmitting}
+                  >
+                    <option value="">بدون ربط بحجز</option>
+                    {orderableBookings.map((booking) => (
+                      <option key={booking.id} value={booking.id}>
+                        {booking.station_name} — {formatDate(booking.start_at)}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+
+                <label className="grid gap-2 text-sm font-semibold text-text-muted">
+                  ملاحظة اختيارية
+                  <textarea
+                    className="admin-input min-h-12 w-full rounded-[10px] border px-4 py-3 text-foreground outline-none placeholder:text-text-muted/70 disabled:opacity-50"
+                    value={orderNotes}
+                    onChange={(event) => setOrderNotes(event.target.value)}
+                    disabled={orderSubmitting}
+                    maxLength={500}
+                    placeholder="أضف ملاحظة للطلب"
+                  />
+                </label>
+
+                <div className="flex items-center justify-between gap-3 sm:col-span-2">
+                  <div className="text-sm text-text-muted">
+                    <p>
+                      الأصناف المختارة:{" "}
+                      <strong className="text-foreground">
+                        {selectedOrderItems.reduce(
+                          (count, item) => count + item.quantity,
+                          0
+                        )}
+                      </strong>
+                    </p>
+                    <p className="mt-1">
+                      الإجمالي:{" "}
+                      <strong className="text-lg text-diamond-gold">
+                        {orderTotal.toLocaleString("en-US")} ل.س
+                      </strong>
+                    </p>
+                  </div>
+                  <Button
+                    type="submit"
+                    disabled={orderSubmitting || selectedOrderItems.length === 0}
+                    className="min-h-12 px-5"
+                  >
+                    {orderSubmitting ? "جارٍ إرسال الطلب..." : "إرسال الطلب"}
+                  </Button>
+                </div>
+              </div>
+
+              {orderFeedback && (
+                <p
+                  role={
+                    orderFeedback.type === "error" ? "alert" : "status"
+                  }
+                  className={`mt-4 rounded-xl border p-4 text-sm leading-7 ${
+                    orderFeedback.type === "error"
+                      ? "border-status-danger/40 bg-status-danger/10 text-status-danger"
+                      : "border-status-available/40 bg-status-available/10 text-status-available"
+                  }`}
                 >
-                  <span className="admin-badge admin-badge-gold">
-                    {productCategoryLabel(product.category)}
-                  </span>
-                  <h3 className="mt-3 font-bold text-foreground">
-                    {product.name}
-                  </h3>
-                  <p className="mt-3 text-sm text-text-muted">السعر</p>
-                  <p className="admin-gradient-text mt-1 text-xl font-extrabold tabular-nums">
-                    {Number(product.selling_price).toLocaleString("en-US")} ل.س
-                  </p>
-                </article>
-              ))}
+                  {orderFeedback.message}
+                </p>
+              )}
+              <p className="mt-3 text-xs leading-6 text-text-muted">
+                إرسال الطلب لا يخصم المخزون أو نقاط الولاء تلقائيًا.
+              </p>
+            </form>
+          )}
+        </section>
+
+        <section className="admin-panel mt-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="admin-gradient-text text-2xl font-bold">
+              طلباتي
+            </h2>
+            <span className="admin-badge admin-badge-gold">
+              {customerOrders.length} طلب
+            </span>
+          </div>
+
+          {customerOrdersLoading ? (
+            <p role="status" className="mt-5 text-sm text-text-muted">
+              جارٍ تحميل طلباتك...
+            </p>
+          ) : customerOrdersError ? (
+            <p
+              role="alert"
+              className="mt-5 break-words rounded-xl border border-status-danger/40 bg-status-danger/10 p-4 text-sm leading-7 text-status-danger"
+            >
+              {customerOrdersError}
+            </p>
+          ) : customerOrders.length === 0 ? (
+            <div className="admin-empty-state mt-5 p-6 text-center text-sm text-text-muted">
+              لا توجد طلبات مسجلة حتى الآن.
+            </div>
+          ) : (
+            <div className="mt-5 grid gap-4 md:grid-cols-2">
+              {customerOrders.map((order) => {
+                const linkedBooking = bookings.find(
+                  (booking) => booking.id === order.reservation_id
+                );
+
+                return (
+                  <article
+                    key={order.id}
+                    className="rounded-xl border border-diamond-gold/20 bg-white/[0.03] p-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h3 className="font-bold text-foreground">
+                          طلب #{order.id.slice(0, 8)}
+                        </h3>
+                        <p className="mt-1 text-xs text-text-muted">
+                          {formatDate(order.created_at)}
+                        </p>
+                      </div>
+                      <span
+                        className={`admin-badge ${customerOrderStatusClass(order.status)}`}
+                      >
+                        {customerOrderStatusLabel(order.status)}
+                      </span>
+                    </div>
+
+                    <ul className="mt-4 space-y-2 text-sm text-text-muted">
+                      {order.items.map((item) => (
+                        <li
+                          key={`${order.id}-${item.product_id}`}
+                          className="flex justify-between gap-3"
+                        >
+                          <span>
+                            {item.name} × {item.quantity}
+                          </span>
+                          <span className="shrink-0 text-foreground">
+                            {(item.unit_price * item.quantity).toLocaleString(
+                              "en-US"
+                            )}{" "}
+                            ل.س
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    {linkedBooking && (
+                      <p className="mt-3 text-xs text-text-muted">
+                        الحجز المرتبط: {linkedBooking.station_name} —{" "}
+                        {formatDate(linkedBooking.start_at)}
+                      </p>
+                    )}
+                    {order.notes && (
+                      <p className="mt-3 rounded-lg bg-white/[0.04] p-3 text-sm leading-6 text-text-muted">
+                        ملاحظة: {order.notes}
+                      </p>
+                    )}
+                    <p className="mt-4 border-t border-diamond-gold/15 pt-3 text-end font-bold text-diamond-gold">
+                      الإجمالي:{" "}
+                      {Number(order.total_amount).toLocaleString("en-US")} ل.س
+                    </p>
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>
