@@ -772,6 +772,21 @@ export default function CustomerDashboard() {
     event.preventDefault();
     setOrderFeedback(null);
 
+    const invalidQuantityProduct = menuProducts.find((product) => {
+      const rawQuantity = orderQuantities[product.id];
+      if (rawQuantity === undefined || rawQuantity.trim() === "") return false;
+
+      const quantity = Number(rawQuantity);
+      return !Number.isSafeInteger(quantity) || quantity < 0;
+    });
+    if (invalidQuantityProduct) {
+      setOrderFeedback({
+        type: "error",
+        message: `أدخل كمية صحيحة غير سالبة للصنف "${invalidQuantityProduct.name}".`,
+      });
+      return;
+    }
+
     if (!authUserId) {
       setOrderFeedback({
         type: "error",
@@ -789,12 +804,27 @@ export default function CustomerDashboard() {
     }
 
     const unavailableItem = selectedOrderItems.find(
-      ({ product, quantity }) => quantity > product.stock_quantity
+      ({ product, quantity }) =>
+        !Number.isSafeInteger(Number(product.stock_quantity)) ||
+        Number(product.stock_quantity) < quantity
     );
     if (unavailableItem) {
       setOrderFeedback({
         type: "error",
         message: `الكمية المطلوبة من "${unavailableItem.product.name}" تتجاوز المتاح.`,
+      });
+      return;
+    }
+
+    const invalidPriceItem = selectedOrderItems.find(
+      ({ product }) =>
+        !Number.isFinite(Number(product.selling_price)) ||
+        Number(product.selling_price) < 0
+    );
+    if (invalidPriceItem) {
+      setOrderFeedback({
+        type: "error",
+        message: `سعر الصنف "${invalidPriceItem.product.name}" غير صالح. أعد تحميل القائمة وحاول مجددًا.`,
       });
       return;
     }
@@ -807,6 +837,21 @@ export default function CustomerDashboard() {
         unit_price: Number(product.selling_price),
       })
     );
+    const calculatedTotal = items.reduce(
+      (total, item) => total + item.unit_price * item.quantity,
+      0
+    );
+    if (
+      !Number.isFinite(calculatedTotal) ||
+      calculatedTotal < 0 ||
+      !Number.isSafeInteger(Math.round(calculatedTotal * 100))
+    ) {
+      setOrderFeedback({
+        type: "error",
+        message: "إجمالي الطلب غير صالح. راجع الكميات وحاول مجددًا.",
+      });
+      return;
+    }
 
     setOrderSubmitting(true);
     try {
@@ -814,7 +859,7 @@ export default function CustomerDashboard() {
         customer_id: authUserId,
         reservation_id: orderReservationId || null,
         items,
-        total_amount: Number(orderTotal.toFixed(2)),
+        total_amount: Number(calculatedTotal.toFixed(2)),
         notes: orderNotes.trim() || null,
       });
 
